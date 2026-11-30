@@ -72,6 +72,13 @@ namespace Dynamic_Lighting_Key_Indicator
             if (DetermineLampArray(lampArray) is not LampArray lampArrayToUse)
                 return;
 
+            // If the key's color applies to a group of keys, redraw all keys so overlapping groups are layered correctly
+            if (KeyGroups.GetScope(key.key) != LockKeyLightingScope.KeyOnly)
+            {
+                SetProperColorsEveryKey_ToKeyboard(lampArrayToUse);
+                return;
+            }
+
             VirtualKey vkCode = (VirtualKey)key.key;
             Color color;
 
@@ -89,6 +96,13 @@ namespace Dynamic_Lighting_Key_Indicator
             if (DetermineLampArray(lampArray) is not LampArray lampArrayToUse)
             {
                 Logging.WriteDebug("LampArray could not be determined. Not setting key colors.");
+                return;
+            }
+
+            // When any lock key's color applies to a group of keys, the colors are layered per light instead
+            if (KeyGroups.AnyGroupScope())
+            {
+                KeyGroups.SetLayeredColors_ToKeyboard(lampArrayToUse, KeyboardMainColor);
                 return;
             }
 
@@ -139,6 +153,14 @@ namespace Dynamic_Lighting_Key_Indicator
             RGBTuple color = colorUpdateInfo.color;
             StateColorApply forState = colorUpdateInfo.forState;
 
+            // If the key's color applies to a group of keys, preview the color on the whole group
+            if (KeyGroups.GetScope(key) != LockKeyLightingScope.KeyOnly)
+            {
+                if (noStateCheck == true || forState == StateColorApply.Both || (forState == StateColorApply.On) == KeyStatesHandler.FetchKeyState((int)key))
+                    KeyGroups.SetLayeredColors_ToKeyboard(lampArrayToUse, KeyboardMainColor, previewKey: key, previewColor: RGBTuple_To_ColorObj(color));
+                return;
+            }
+
             if (noStateCheck == true || forState == StateColorApply.Both)
             {
                 lampArrayToUse.SetColorsForKey(RGBTuple_To_ColorObj(color), (VirtualKey)key);
@@ -160,6 +182,13 @@ namespace Dynamic_Lighting_Key_Indicator
                 return;
 
             Color colorToUse = Color.FromArgb(255, (byte)colorTuple.R, (byte)colorTuple.G, (byte)colorTuple.B);
+
+            // With group options, the layered colors already give the standard color to every light that should show it
+            if (KeyGroups.AnyGroupScope())
+            {
+                KeyGroups.SetLayeredColors_ToKeyboard(lampArray, colorToUse);
+                return;
+            }
 
             List<int> keyIndices = [];
             keyIndices.AddRange(NonMonitoredKeyIndices);

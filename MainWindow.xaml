@@ -43,6 +43,7 @@
             </Style>
 
             <converters:DllPathToImageConverter x:Key="DllPathToImageConverter" />
+            <converters:DeviceNameConverter x:Key="DeviceNameConverter" />
 
         </Grid.Resources>
 
@@ -125,6 +126,14 @@
         <!-- Row with Dropdown with selectable devices and Apply Button -->
         <StackPanel Orientation="Horizontal" Grid.Row="2" Margin="0,20,0,0" HorizontalAlignment="Center">
 
+            <!-- Lighting API, which decides which devices are listed -->
+            <ComboBox Margin="0,0,10,0"
+              HorizontalAlignment="Center"
+              SelectedIndex="{x:Bind ViewModel.LightingApiIndex, Mode=TwoWay}">
+                <ComboBoxItem Content="Windows Dynamic Lighting"/>
+                <ComboBoxItem Content="Wooting Keyboards"/>
+            </ComboBox>
+
             <!-- Dropdown -->
             <ComboBox x:Name="dropdownDevices"
               Width="300"
@@ -140,7 +149,7 @@
                                Height="16" 
                                Margin="0,0,8,0"
                                Source="{Binding Properties, Converter={StaticResource DllPathToImageConverter}}" />
-                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding Converter={StaticResource DeviceNameConverter}}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </DataTemplate>
                 </ComboBox.ItemTemplate>
@@ -193,12 +202,14 @@
                 <ColumnDefinition Width="0"/>       <!-- ??? -->
                 <ColumnDefinition Width="40"/>      <!-- Swap Column -->
                 <ColumnDefinition Width="50"/>      <!-- Off Column -->
+                <ColumnDefinition Width="Auto"/>    <!-- Applies To Column -->
             </Grid.ColumnDefinitions>
 
             <!-- Headers -->
             <TextBlock Grid.Row="0" Grid.Column="0" Text="Key" FontWeight="Bold" Margin="0,0,10,5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             <TextBlock Grid.Row="0" Grid.Column="1" Text="On" FontWeight="Bold" Margin="5,0,5,5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             <TextBlock Grid.Row="0" Grid.Column="4" Text="Off" FontWeight="Bold" Margin="5,0,5,5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <TextBlock Grid.Row="0" Grid.Column="5" Text="Color Applies To" FontWeight="Bold" Margin="15,0,0,5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
 
             <!-- Scroll Lock -->
             <TextBlock Grid.Row="1" Grid.Column="0" Text="Scroll Lock:" VerticalAlignment="Center" Margin="0,5,10,5"/>
@@ -236,6 +247,11 @@
                     >
                 <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="{Binding ScrollLockOffGlyph, Mode=OneWay}" />
             </Button>
+            <ComboBox Grid.Row="1" Grid.Column="5" Margin="15,0,0,0" MinWidth="190" VerticalAlignment="Center"
+                      SelectedIndex="{x:Bind ViewModel.ScrollLockScopeIndex, Mode=TwoWay}">
+                <ComboBoxItem Content="Just the key"/>
+                <ComboBoxItem Content="Nav cluster + arrows"/>
+            </ComboBox>
 
             <!-- Caps Lock -->
             <TextBlock Grid.Row="2" Grid.Column="0" Text="Caps Lock:" VerticalAlignment="Center" Margin="0,5,10,5"/>
@@ -272,6 +288,12 @@
                     >
                 <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="{Binding CapsLockOffGlyph, Mode=OneWay}" />
             </Button>
+            <ComboBox Grid.Row="2" Grid.Column="5" Margin="15,0,0,0" MinWidth="190" VerticalAlignment="Center"
+                      SelectedIndex="{x:Bind ViewModel.CapsLockScopeIndex, Mode=TwoWay}">
+                <ComboBoxItem Content="Just the key"/>
+                <ComboBoxItem Content="Left side (main keys)"/>
+                <ComboBoxItem Content="Full keyboard"/>
+            </ComboBox>
 
             <!-- Num Lock -->
             <TextBlock Grid.Row="3" Grid.Column="0" Text="Num Lock:" VerticalAlignment="Center" Margin="0,5,10,5"/>
@@ -307,6 +329,11 @@
                     >
                 <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="{Binding NumLockOffGlyph, Mode=OneWay}" />
             </Button>
+            <ComboBox Grid.Row="3" Grid.Column="5" Margin="15,0,0,0" MinWidth="190" VerticalAlignment="Center"
+                      SelectedIndex="{x:Bind ViewModel.NumLockScopeIndex, Mode=TwoWay}">
+                <ComboBoxItem Content="Just the key"/>
+                <ComboBoxItem Content="Whole numpad"/>
+            </ComboBox>
 
             <!-- Default -->
             <TextBlock Grid.Row="4" Grid.Column="0" Text="Default:" VerticalAlignment="Center" Margin="0,5,10,5"/>

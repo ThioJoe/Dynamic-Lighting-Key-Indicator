@@ -26,6 +26,14 @@ namespace Dynamic_Lighting_Key_Indicator
         public bool DebugLoggingEnabled { get; set; } = false;
         [JsonInclude]
         public bool DirectDetectionEnabled { get; set; } = false;
+        [JsonInclude]
+        public LightingApi LightingApi { get; set; } = LightingApi.DynamicLighting;
+        [JsonInclude]
+        public LockKeyLightingScope CapsLockScope { get; set; } = LockKeyLightingScope.KeyOnly;
+        [JsonInclude]
+        public LockKeyLightingScope NumLockScope { get; set; } = LockKeyLightingScope.KeyOnly;
+        [JsonInclude]
+        public LockKeyLightingScope ScrollLockScope { get; set; } = LockKeyLightingScope.KeyOnly;
 
         public readonly static int DefaultBrightness = 100;
         public readonly static RGBTuple DefaultStandardKeyColor = (R: 0, G: 0, B: 255);
@@ -128,6 +136,34 @@ namespace Dynamic_Lighting_Key_Indicator
                         DiskSettingWasDifferent = true;
                     configSavedOnDisk.DirectDetectionEnabled = (bool)value;
                     currentConfig.DirectDetectionEnabled = (bool)value;
+                    break;
+
+                case StandaloneSettings.LightingApi:
+                    if (configSavedOnDisk.LightingApi != (LightingApi)value)
+                        DiskSettingWasDifferent = true;
+                    configSavedOnDisk.LightingApi = (LightingApi)value;
+                    currentConfig.LightingApi = (LightingApi)value;
+                    break;
+
+                case StandaloneSettings.CapsLockScope:
+                    if (configSavedOnDisk.CapsLockScope != (LockKeyLightingScope)value)
+                        DiskSettingWasDifferent = true;
+                    configSavedOnDisk.CapsLockScope = (LockKeyLightingScope)value;
+                    currentConfig.CapsLockScope = (LockKeyLightingScope)value;
+                    break;
+
+                case StandaloneSettings.NumLockScope:
+                    if (configSavedOnDisk.NumLockScope != (LockKeyLightingScope)value)
+                        DiskSettingWasDifferent = true;
+                    configSavedOnDisk.NumLockScope = (LockKeyLightingScope)value;
+                    currentConfig.NumLockScope = (LockKeyLightingScope)value;
+                    break;
+
+                case StandaloneSettings.ScrollLockScope:
+                    if (configSavedOnDisk.ScrollLockScope != (LockKeyLightingScope)value)
+                        DiskSettingWasDifferent = true;
+                    configSavedOnDisk.ScrollLockScope = (LockKeyLightingScope)value;
+                    currentConfig.ScrollLockScope = (LockKeyLightingScope)value;
                     break;
 
                 default:
@@ -261,7 +297,11 @@ namespace Dynamic_Lighting_Key_Indicator
                 DeviceId = this.DeviceId,
                 StartMinimizedToTray = this.StartMinimizedToTray,
                 DirectDetectionEnabled = this.DirectDetectionEnabled,
-                DebugLoggingEnabled = this.DebugLoggingEnabled
+                DebugLoggingEnabled = this.DebugLoggingEnabled,
+                LightingApi = this.LightingApi,
+                CapsLockScope = this.CapsLockScope,
+                NumLockScope = this.NumLockScope,
+                ScrollLockScope = this.ScrollLockScope
             };
 
             return clonedConfig;
@@ -275,7 +315,11 @@ namespace Dynamic_Lighting_Key_Indicator
             DeviceId,
             StartMinimizedToTray,
             DirectDetectionEnabled,
-            DebugLoggingEnabled
+            DebugLoggingEnabled,
+            LightingApi,
+            CapsLockScope,
+            NumLockScope,
+            ScrollLockScope
         }
 
         private static (string, string) GetStandaloneSettingStringAndValue(StandaloneSettings setting, object value)
@@ -288,6 +332,10 @@ namespace Dynamic_Lighting_Key_Indicator
                     StandaloneSettings.StartMinimizedToTray => "StartMinimizedToTray",
                     StandaloneSettings.DebugLoggingEnabled => "DebugLoggingEnabled",
                     StandaloneSettings.DirectDetectionEnabled => "DirectDetectionEnabled",
+                    StandaloneSettings.LightingApi => "LightingApi",
+                    StandaloneSettings.CapsLockScope => "CapsLockScope",
+                    StandaloneSettings.NumLockScope => "NumLockScope",
+                    StandaloneSettings.ScrollLockScope => "ScrollLockScope",
                     _ => "Unknown"
                 };
 
@@ -295,6 +343,7 @@ namespace Dynamic_Lighting_Key_Indicator
                 {
                     bool b => b.ToString(),
                     string s => s,
+                    Enum e => e.ToString(),
                     _ => "Unknown"
                 };
 

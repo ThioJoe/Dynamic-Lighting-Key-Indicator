@@ -21,6 +21,9 @@ namespace Dynamic_Lighting_Key_Indicator
         {
             Logging.WriteDebug("Attempting to attach to device: " + device.Id);
 
+            if (currentConfig.LightingApi == LightingApi.Wooting)
+                return await AttachToWootingDevice_Async(device);
+
             // Clear anything that depends on the previous device
             ColorSetter.DefineCurrentDevice(null);
 
@@ -120,7 +123,7 @@ namespace Dynamic_Lighting_Key_Indicator
             Logging.WriteDebug("Starting to watch for lamp arrays.");
 
             //string combinedSelector = await GetKeyboardLampArrayDeviceSelectorAsync();
-            string lampArraySelector = LampArray.GetDeviceSelector();
+            string lampArraySelector = currentConfig.LightingApi == LightingApi.Wooting ? WootingHidDevice.DeviceSelector : LampArray.GetDeviceSelector();
 
             m_deviceWatcher = DeviceInformation.CreateWatcher(lampArraySelector);
 
@@ -211,6 +214,7 @@ namespace Dynamic_Lighting_Key_Indicator
                     AttachedDevice = null;
                 }
                 ColorSetter.DefineCurrentDevice(null);
+                WootingController.Detach();
             }
 
             // Update UI on the UI thread
@@ -275,6 +279,7 @@ namespace Dynamic_Lighting_Key_Indicator
                 AttachedDevice = null;
             }
             ColorSetter.DefineCurrentDevice(null);
+            WootingController.Detach();
             deviceWasConnected = false;
 
             if (KeyStatesHandler.rawInputWatcherActive == true)

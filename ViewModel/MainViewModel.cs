@@ -333,7 +333,7 @@ namespace Dynamic_Lighting_Key_Indicator
                     return false;
 
                 // If there aren't even any attached devices, return true, since we can attach to any device
-                if (AttachedDevice == null)
+                if (AttachedDeviceInfo == null)
                     return true;
 
                 bool? attachMatch = mainWindow.AttachedDeviceMatchesDropdownSelection();
@@ -435,6 +435,62 @@ namespace Dynamic_Lighting_Key_Indicator
 
                     mainWindow.SwitchInputWatcherMode(value);
                 }
+            }
+        }
+
+        // Which lighting API is used, which decides what devices the device watcher lists
+        private int _lightingApiIndex;
+        public int LightingApiIndex
+        {
+            get => _lightingApiIndex;
+            set
+            {
+                if (value < 0 || !SetProperty(ref _lightingApiIndex, value))
+                    return;
+
+                _ = UserConfig.UpdateConfigFile_SpecificSetting_Async(
+                    setting: UserConfig.StandaloneSettings.LightingApi,
+                    configSavedOnDisk: MainWindow.SavedConfig,
+                    currentConfig: MainWindow.CurrentConfig,
+                    value: (LightingApi)value
+                );
+
+                mainWindow.OnLightingApiChanged();
+            }
+        }
+        internal LightingApi SelectedLightingApi => (LightingApi)LightingApiIndex;
+
+        // Which keys show each lock key's color. The values are the selected index of that key's dropdown
+        private int _capsLockScopeIndex;
+        public int CapsLockScopeIndex
+        {
+            get => _capsLockScopeIndex;
+            set
+            {
+                if (value >= 0 && SetProperty(ref _capsLockScopeIndex, value))
+                    KeyGroups.ApplyScopeSetting(VK.CapsLock, value);
+            }
+        }
+
+        private int _numLockScopeIndex;
+        public int NumLockScopeIndex
+        {
+            get => _numLockScopeIndex;
+            set
+            {
+                if (value >= 0 && SetProperty(ref _numLockScopeIndex, value))
+                    KeyGroups.ApplyScopeSetting(VK.NumLock, value);
+            }
+        }
+
+        private int _scrollLockScopeIndex;
+        public int ScrollLockScopeIndex
+        {
+            get => _scrollLockScopeIndex;
+            set
+            {
+                if (value >= 0 && SetProperty(ref _scrollLockScopeIndex, value))
+                    KeyGroups.ApplyScopeSetting(VK.ScrollLock, value);
             }
         }
 
@@ -966,6 +1022,10 @@ namespace Dynamic_Lighting_Key_Indicator
         {
             StartMinimizedToTray = userConfig.StartMinimizedToTray;
             DirectDetectionEnabled = userConfig.DirectDetectionEnabled;
+            LightingApiIndex = (int)userConfig.LightingApi;
+            CapsLockScopeIndex = KeyGroups.IndexFromScope(VK.CapsLock, userConfig.CapsLockScope);
+            NumLockScopeIndex = KeyGroups.IndexFromScope(VK.NumLock, userConfig.NumLockScope);
+            ScrollLockScopeIndex = KeyGroups.IndexFromScope(VK.ScrollLock, userConfig.ScrollLockScope);
         }
 
         public Color GetColorFromString(string color)

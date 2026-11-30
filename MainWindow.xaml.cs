@@ -271,9 +271,14 @@ namespace Dynamic_Lighting_Key_Indicator
                     }
                 }
                 // If there are devices available, but nothing attached yet, show the number of devices
-                else if (AttachedDevice == null || AttachedDevice.lampArray == null)
+                else if (AttachedDevice == null || (AttachedDevice.lampArray == null && !WootingController.IsAttached))
                 {
                     statusInfo = new(DeviceStatusInfo.Msg.Available, deviceCount: deviceCount);
+                }
+                // A Wooting keyboard is attached (it has no LampArray)
+                else if (AttachedDevice.lampArray == null)
+                {
+                    statusInfo = new(DeviceStatusInfo.Msg.Good);
                 }
                 // If the attached device is set but not connected
                 else if (AttachedDevice?.lampArray?.IsConnected == false)
@@ -312,6 +317,11 @@ namespace Dynamic_Lighting_Key_Indicator
                     {
                         message = $"Attached To: {AttachedDevice.displayName} ({AttachedDevice.lampArray.LampArrayKind}, {AttachedDevice.lampArray.LampCount} lights)";
                     }
+                }
+                // Wooting keyboard
+                else if (AttachedDevice != null)
+                {
+                    message = $"Attached To: {AttachedDevice.displayName}";
                 }
                 else
                 {
@@ -366,7 +376,7 @@ namespace Dynamic_Lighting_Key_Indicator
 
             DeviceInformation? selectedDevice = dropdownDevices.SelectedItem as DeviceInformation;
 
-            if (ColorSetter.CurrentDevice == null || availableDevices.Count == 0 || AttachedDevice == null || dropdownDevices.SelectedIndex == -1 || selectedDevice == null)
+            if ((ColorSetter.CurrentDevice == null && !WootingController.IsAttached) || availableDevices.Count == 0 || AttachedDevice == null || dropdownDevices.SelectedIndex == -1 || selectedDevice == null)
             {
                 return null; // If there's no device attached, return null
             }
@@ -436,6 +446,12 @@ namespace Dynamic_Lighting_Key_Indicator
         // Currently this gets called during initial attachment too
         private static async void ApplyLightingToDevice_AndSaveIdToConfig(LampArrayInfo lampArrayInfo)
         {
+            if (currentConfig.LightingApi == LightingApi.Wooting)
+            {
+                ApplyLightingToWootingDevice_AndSaveIdToConfig(lampArrayInfo);
+                return;
+            }
+
             if (lampArrayInfo.lampArray == null)
             {
                 Logging.WriteDebug("Failed to apply lighting to device, lampArray was passed into ApplyLightingToDevice_AndSaveIdToConfig as null.");
@@ -576,11 +592,22 @@ namespace Dynamic_Lighting_Key_Indicator
             //KeyStatesHandler.UpdateMonitoredKeyColorSettings(monitoredKeysList);
             currentConfig = new UserConfig(defaultColor, monitoredKeysList, ViewModel.Brightness);
 
+            // Keep the lighting API and lock key group settings, which are saved on their own when changed. Done before updating the colors below, which use them
+            currentConfig.LightingApi = ViewModel.SelectedLightingApi;
+            currentConfig.CapsLockScope = KeyGroups.ScopeFromIndex(VK.CapsLock, ViewModel.CapsLockScopeIndex);
+            currentConfig.NumLockScope = KeyGroups.ScopeFromIndex(VK.NumLock, ViewModel.NumLockScopeIndex);
+            currentConfig.ScrollLockScope = KeyGroups.ScopeFromIndex(VK.ScrollLock, ViewModel.ScrollLockScopeIndex);
+
             // If there was a device attached, update the colors
             if (ColorSetter.CurrentDevice != null)
             {
                 ColorSetter.SetProperColorsEveryKey_ToKeyboard(ColorSetter.CurrentDevice);
                 currentConfig.DeviceId = ColorSetter.CurrentDevice.DeviceId;
+            }
+            else if (WootingController.IsAttached && AttachedDevice != null)
+            {
+                WootingController.Refresh();
+                currentConfig.DeviceId = AttachedDevice.id;
             }
 
             ForceUpdateAllButtonGlyphs(); // TODO: Might not be necessary they're also called from SetAllColorSettingsFromUserConfig, but might need to add to UpdateAllColorSettingsFromGUI
@@ -769,6 +796,9 @@ namespace Dynamic_Lighting_Key_Indicator
         {
             // Save the current color settings to the config file
             KeyStatesHandler.CleanupInputWatcher();
+
+            // Return a Wooting keyboard's keys to its own lighting
+            WootingController.Shutdown();
         }
 
         public void OnUnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs e)
