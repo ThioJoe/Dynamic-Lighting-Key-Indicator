@@ -585,8 +585,11 @@ namespace Dynamic_Lighting_Key_Indicator
 
             ForceUpdateAllButtonGlyphs(); // TODO: Might not be necessary they're also called from SetAllColorSettingsFromUserConfig, but might need to add to UpdateAllColorSettingsFromGUI
 
-            // Ensures the minimized tray setting is updated even though the toggle should auto update from being bound. TODO: Maybe remove this, check if it's needed
-            currentConfig.StartMinimizedToTray = ViewModel.StartMinimizedToTray;
+            //TODO: Double check if these is needed but I think it is
+            // Ensures the minimized tray setting is updated even though the toggle should auto update from being bound. 
+            currentConfig.StartMinimizedToTray = ViewModel.StartMinimizedToTray; 
+            // Do this otherwise clicking Save Color Settings resets it on disk
+            currentConfig.DirectDetectionEnabled = ViewModel.DirectDetectionEnabled;
 
             if (saveFile)
             {
@@ -603,6 +606,17 @@ namespace Dynamic_Lighting_Key_Indicator
 
             // Update the Save button enabled status
             ViewModel.CheckAndUpdateSaveButton_EnabledStatus();
+        }
+
+        // If user switches between experimental direct detection mode vs raw input mode
+        internal void SwitchInputWatcherMode(bool useDirectDetection)
+        {
+            if (AttachedDevice != null)
+            {
+                IntPtr hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
+                KeyStatesHandler.InitializeRawInput(hwnd, useDirectDetection);
+                Task.Run(() => ColorSetter.SetProperColorsEveryKey_ToKeyboard());
+            }
         }
 
         // This is called when a specific key color is changed via GUI. It inherently will not update the standard keys, since it is unlinked from the standard color when changed

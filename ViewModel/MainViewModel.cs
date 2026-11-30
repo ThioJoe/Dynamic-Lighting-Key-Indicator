@@ -418,6 +418,26 @@ namespace Dynamic_Lighting_Key_Indicator
             }
         }
 
+        private bool _directDetectionEnabled;
+        public bool DirectDetectionEnabled
+        {
+            get => _directDetectionEnabled;
+            set
+            {
+                if (SetProperty(ref _directDetectionEnabled, value))
+                {
+                    _ = UserConfig.UpdateConfigFile_SpecificSetting_Async(
+                        setting: UserConfig.StandaloneSettings.DirectDetectionEnabled,
+                        configSavedOnDisk: MainWindow.SavedConfig,
+                        currentConfig: MainWindow.CurrentConfig,
+                        value: value
+                    );
+
+                    mainWindow.SwitchInputWatcherMode(value);
+                }
+            }
+        }
+
         private bool _isSaveButtonEnabled;
         public bool IsSaveButtonEnabled
         {
@@ -945,6 +965,7 @@ namespace Dynamic_Lighting_Key_Indicator
         internal void ApplyAppSettingsFromUserConfig(UserConfig userConfig)
         {
             StartMinimizedToTray = userConfig.StartMinimizedToTray;
+            DirectDetectionEnabled = userConfig.DirectDetectionEnabled;
         }
 
         public Color GetColorFromString(string color)

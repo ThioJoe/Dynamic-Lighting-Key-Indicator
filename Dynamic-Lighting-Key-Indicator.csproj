@@ -5,13 +5,20 @@
     <TargetPlatformMinVersion>10.0.22621.0</TargetPlatformMinVersion>
     <RootNamespace>Dynamic_Lighting_Key_Indicator</RootNamespace>
     <PackageDisplayName>Dynamic Lighting Key Indicator</PackageDisplayName>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
+	  
+	<EnableUIAccess Condition="'$(EnableUIAccess)' == '' and '$(Configuration)' == 'Release'">true</EnableUIAccess>
+	<EnableUIAccess Condition="'$(EnableUIAccess)' == ''">false</EnableUIAccess>
+	<ApplicationManifest Condition="'$(EnableUIAccess)' == 'true'">app.manifest</ApplicationManifest>
+	<ApplicationManifest Condition="'$(EnableUIAccess)' != 'true'">app.nouiaccess.manifest</ApplicationManifest>
+	<AppxPackageDir>$(MSBuildProjectDirectory)\AppPackages\</AppxPackageDir>
+	  
     <Platforms>x86;x64;ARM64</Platforms>
     <RuntimeIdentifiers>win-x86;win-x64;win-arm64</RuntimeIdentifiers>
     <PublishProfile>win-$(Platform).pubxml</PublishProfile>
     <UseWinUI>true</UseWinUI>
     <EnableMsixTooling>true</EnableMsixTooling>
     <Nullable>enable</Nullable>
+    <Configurations>Debug;Release;UserOnly</Configurations>
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="Other Misc\**" />
@@ -66,7 +73,17 @@
     <NoWarn>SYSLIB1054;CsWinRT1030;WMC0001</NoWarn>
     <DebugType>embedded</DebugType>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='UserOnly|x86'">
+    <DefineConstants>DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+    <NoWarn>SYSLIB1054;CsWinRT1030;WMC0001</NoWarn>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <DefineConstants>DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+    <NoWarn>SYSLIB1054;CsWinRT1030;WMC0001</NoWarn>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='UserOnly|x64'">
     <DefineConstants>DISABLE_XAML_GENERATED_MAIN</DefineConstants>
     <NoWarn>SYSLIB1054;CsWinRT1030;WMC0001</NoWarn>
     <DebugType>embedded</DebugType>
@@ -81,6 +98,18 @@
     <NoWarn>SYSLIB1054;CsWinRT1030;WMC0001</NoWarn>
     <DebugType>embedded</DebugType>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='UserOnly|arm64'">
+    <DefineConstants>DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+    <NoWarn>SYSLIB1054;CsWinRT1030;WMC0001</NoWarn>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+    <PropertyGroup Condition="'$(Configuration)' == 'UserOnly'">
+	    <Optimize>true</Optimize>
+	    <EnableUIAccess>false</EnableUIAccess>
+	    <DefineConstants>DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+	    <NoWarn>SYSLIB1054;CsWinRT1030;WMC0001</NoWarn>
+	    <DebugType>embedded</DebugType>
+    </PropertyGroup>
   <!--
     Defining the "Msix" ProjectCapability here allows the Single-project MSIX Packaging
     Tools extension to be activated for this project even if the Windows App SDK Nuget
@@ -155,4 +184,165 @@
   <ItemGroup>
     <PRIResource Remove="Other Misc\**" />
   </ItemGroup>
+
+
+	<!-- Strip <rescap:Capability Name="uiAccess" /> from the generated AppxManifest.xml when EnableUIAccess != true -->
+	<UsingTask TaskName="StripUIAccessCapability" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+		<ParameterGroup>
+			<ManifestPath ParameterType="System.String" Required="true" />
+		</ParameterGroup>
+		<Task>
+			<Using Namespace="System.Xml" />
+			<Code Type="Fragment" Language="cs">
+				<![CDATA[
+		var doc = new XmlDocument();
+        doc.PreserveWhitespace = true;
+        doc.Load(ManifestPath);
+
+        const string rescapNs = "http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities";
+        var nodes = doc.GetElementsByTagName("Capability", rescapNs);
+        bool modified = false;
+
+        for (int i = nodes.Count - 1; i >= 0; i--)
+        {
+            var el = nodes[i] as XmlElement;
+            if (el != null && el.ParentNode != null &&
+                string.Equals(el.GetAttribute("Name"), "uiAccess", System.StringComparison.OrdinalIgnoreCase))
+            {
+                el.ParentNode.RemoveChild(el);
+                modified = true;
+            }
+        }
+
+        if (modified)
+        {
+            doc.Save(ManifestPath);
+        }
+      ]]>
+			</Code>
+		</Task>
+	</UsingTask>
+
+	<!-- Ensures incremental builds regenerate AppxManifest.xml if you flip EnableUIAccess without Clean -->
+	<Target Name="_TrackEnableUIAccessChange" AfterTargets="_CalculateInputsForGenerateCurrentProjectAppxManifest" BeforeTargets="_GenerateCurrentProjectAppxManifest">
+		<WriteLinesToFile File="$(IntermediateOutputPath)EnableUIAccess.flag" Lines="$(EnableUIAccess)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+		<ItemGroup>
+			<_GenerateCurrentProjectAppxManifestInput Include="$(IntermediateOutputPath)EnableUIAccess.flag" />
+		</ItemGroup>
+	</Target>
+
+	<Target Name="StripUIAccessFromAppxManifest" AfterTargets="AfterGenerateAppxManifest" Condition="'$(EnableUIAccess)' != 'true' and Exists('$(FinalAppxManifestName)')">
+		<StripUIAccessCapability ManifestPath="$(FinalAppxManifestName)" />
+	</Target>
+
+	<!-- Optional local-only signing paths (already gitignored via *.user) -->
+	<Import Project="Signing.props.user" Condition="Exists('Signing.props.user')" />
+
+	<PropertyGroup>
+		<AzureSigningTimestampUrl Condition="'$(AzureSigningTimestampUrl)' == ''">http://timestamp.acs.microsoft.com</AzureSigningTimestampUrl>
+	</PropertyGroup>
+
+	<!-- Runs signtool.exe directly via Process.Start (no temp .exec.cmd script, AppLocker-friendly) -->
+	<UsingTask TaskName="RunAzureSignTool" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+		<ParameterGroup>
+			<SignToolExe ParameterType="System.String" Required="true" />
+			<DlibPath ParameterType="System.String" Required="true" />
+			<MetadataPath ParameterType="System.String" Required="true" />
+			<TimestampUrl ParameterType="System.String" Required="true" />
+			<TargetFile ParameterType="System.String" Required="true" />
+		</ParameterGroup>
+		<Task>
+			<Using Namespace="System" />
+			<Using Namespace="System.Diagnostics" />
+			<Using Namespace="System.Text" />
+			<Code Type="Fragment" Language="cs">
+				<![CDATA[
+          var args = string.Format(
+              "sign /v /debug /fd SHA256 /tr \"{0}\" /td SHA256 /dlib \"{1}\" /dmdf \"{2}\" \"{3}\"",
+              TimestampUrl, DlibPath, MetadataPath, TargetFile);
+
+          Log.LogMessage(MessageImportance.High, "Azure Trusted Signing: {0}", TargetFile);
+
+          var stdout = new StringBuilder();
+          var stderr = new StringBuilder();
+          var gate = new object();
+
+          var psi = new ProcessStartInfo
+          {
+              FileName = SignToolExe,
+              Arguments = args,
+              UseShellExecute = false,
+              RedirectStandardOutput = true,
+              RedirectStandardError = true,
+              CreateNoWindow = true
+          };
+
+          using (var proc = Process.Start(psi))
+          {
+              if (proc == null)
+              {
+                  Log.LogError("Failed to launch '{0}'.", SignToolExe);
+                  Success = false;
+              }
+              else
+              {
+                  proc.OutputDataReceived += (s, e) =>
+                  {
+                      if (e.Data != null) { lock (gate) { stdout.AppendLine(e.Data); } }
+                  };
+                  proc.ErrorDataReceived += (s, e) =>
+                  {
+                      if (e.Data != null) { lock (gate) { stderr.AppendLine(e.Data); } }
+                  };
+                  proc.BeginOutputReadLine();
+                  proc.BeginErrorReadLine();
+                  proc.WaitForExit();
+
+                  if (stdout.Length > 0)
+                      Log.LogMessage(MessageImportance.Normal, stdout.ToString().TrimEnd());
+                  if (stderr.Length > 0)
+                      Log.LogMessage(MessageImportance.High, stderr.ToString().TrimEnd());
+
+                  if (proc.ExitCode != 0)
+                  {
+                      var details = (stderr.ToString() + "\n" + stdout.ToString()).Trim();
+                      Log.LogError("'{0}' exited with code {1} while signing '{2}'.\n{3}", SignToolExe, proc.ExitCode, TargetFile, details);
+                      Success = false;
+                  }
+              }
+          }
+        ]]>
+			</Code>
+		</Task>
+	</UsingTask>
+
+	<!-- 1) Sign the inner .exe right before MakeAppx packs it into the .msix -->
+	<Target Name="SignExeBeforeMsixPack" BeforeTargets="_GenerateAppxPackageFile" Condition="'$(Configuration)' != 'Debug' and '$(EnableAzureSigning)' != 'false' and Exists('$(AzureSigningDlibPath)') and Exists('$(AzureSigningMetadataPath)')">
+		<PropertyGroup>
+			<_ResolvedSignTool>$(AzureSignToolExe)</_ResolvedSignTool>
+			<_ResolvedSignTool Condition="'$(_ResolvedSignTool)' == '' and Exists('C:\Program Files (x86)\Windows Kits\10\bin\$(TargetPlatformVersion)\x64\signtool.exe')">C:\Program Files (x86)\Windows Kits\10\bin\$(TargetPlatformVersion)\x64\signtool.exe</_ResolvedSignTool>
+			<_ResolvedSignTool Condition="'$(_ResolvedSignTool)' == ''">signtool.exe</_ResolvedSignTool>
+		</PropertyGroup>
+
+		<ItemGroup>
+			<_ExeToSign Include="@(AppxPackagePayload)" Condition="'%(AppxPackagePayload.TargetPath)' == '$(AssemblyName).exe'" />
+		</ItemGroup>
+
+		<Error Condition="'@(_ExeToSign)' == ''" Text="Could not locate $(AssemblyName).exe in AppxPackagePayload to sign." />
+
+		<RunAzureSignTool SignToolExe="$(_ResolvedSignTool)" DlibPath="$(AzureSigningDlibPath)" MetadataPath="$(AzureSigningMetadataPath)" TimestampUrl="$(AzureSigningTimestampUrl)" TargetFile="%(_ExeToSign.FullPath)" />
+	</Target>
+
+	<!-- 2) Sign the outer .msix right after MakeAppx creates it -->
+	<Target Name="SignMsixAfterPack" AfterTargets="_GenerateAppxPackageFile" Condition="'$(Configuration)' != 'Debug' and '$(EnableAzureSigning)' != 'false' and Exists('$(AzureSigningDlibPath)') and Exists('$(AzureSigningMetadataPath)') and Exists('$(AppxPackageOutput)')">
+		<PropertyGroup>
+			<_ResolvedSignTool>$(AzureSignToolExe)</_ResolvedSignTool>
+			<_ResolvedSignTool Condition="'$(_ResolvedSignTool)' == '' and Exists('C:\Program Files (x86)\Windows Kits\10\bin\$(TargetPlatformVersion)\x64\signtool.exe')">C:\Program Files (x86)\Windows Kits\10\bin\$(TargetPlatformVersion)\x64\signtool.exe</_ResolvedSignTool>
+			<_ResolvedSignTool Condition="'$(_ResolvedSignTool)' == ''">signtool.exe</_ResolvedSignTool>
+		</PropertyGroup>
+
+		<RunAzureSignTool SignToolExe="$(_ResolvedSignTool)" DlibPath="$(AzureSigningDlibPath)" MetadataPath="$(AzureSigningMetadataPath)" TimestampUrl="$(AzureSigningTimestampUrl)" TargetFile="$(AppxPackageOutput)" />
+	</Target>
+	
 </Project>
+

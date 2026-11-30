@@ -24,6 +24,8 @@ namespace Dynamic_Lighting_Key_Indicator
         public bool StartMinimizedToTray { get; set; } = false;
         [JsonInclude]
         public bool DebugLoggingEnabled { get; set; } = false;
+        [JsonInclude]
+        public bool DirectDetectionEnabled { get; set; } = false;
 
         public readonly static int DefaultBrightness = 100;
         public readonly static RGBTuple DefaultStandardKeyColor = (R: 0, G: 0, B: 255);
@@ -119,6 +121,13 @@ namespace Dynamic_Lighting_Key_Indicator
                     // Apply new value
                     configSavedOnDisk.DebugLoggingEnabled = (bool)value;
                     currentConfig.DebugLoggingEnabled = (bool)value;
+                    break;
+
+                case StandaloneSettings.DirectDetectionEnabled:
+                    if (configSavedOnDisk.DirectDetectionEnabled != (bool)value)
+                        DiskSettingWasDifferent = true;
+                    configSavedOnDisk.DirectDetectionEnabled = (bool)value;
+                    currentConfig.DirectDetectionEnabled = (bool)value;
                     break;
 
                 default:
@@ -251,6 +260,7 @@ namespace Dynamic_Lighting_Key_Indicator
                 MonitoredKeysAndColors = this.MonitoredKeysAndColors.Select(mk => new MonitoredKey(mk.key, mk.onColor, mk.offColor, mk.onColorTiedToStandard, mk.offColorTiedToStandard)).ToList(),
                 DeviceId = this.DeviceId,
                 StartMinimizedToTray = this.StartMinimizedToTray,
+                DirectDetectionEnabled = this.DirectDetectionEnabled,
                 DebugLoggingEnabled = this.DebugLoggingEnabled
             };
 
@@ -264,6 +274,7 @@ namespace Dynamic_Lighting_Key_Indicator
         {
             DeviceId,
             StartMinimizedToTray,
+            DirectDetectionEnabled,
             DebugLoggingEnabled
         }
 
@@ -276,6 +287,7 @@ namespace Dynamic_Lighting_Key_Indicator
                     StandaloneSettings.DeviceId => "DeviceId",
                     StandaloneSettings.StartMinimizedToTray => "StartMinimizedToTray",
                     StandaloneSettings.DebugLoggingEnabled => "DebugLoggingEnabled",
+                    StandaloneSettings.DirectDetectionEnabled => "DirectDetectionEnabled",
                     _ => "Unknown"
                 };
 

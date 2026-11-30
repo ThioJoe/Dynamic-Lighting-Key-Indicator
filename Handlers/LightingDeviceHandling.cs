@@ -77,7 +77,7 @@ namespace Dynamic_Lighting_Key_Indicator
 
             // Initialize the keyboard hook and callback to monitor key states
             IntPtr hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
-            KeyStatesHandler.InitializeRawInput(hwnd);
+            KeyStatesHandler.InitializeRawInput(hwnd, currentConfig.DirectDetectionEnabled);
 
             return info;
         }

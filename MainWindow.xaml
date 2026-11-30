@@ -387,6 +387,7 @@
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
 
             <!-- Start with Windows Label and Toggle -->
@@ -427,6 +428,22 @@
                 HorizontalAlignment="Center"
                 MinWidth="0" 
                 Margin="30,0,0,0"
+            />
+
+            <!-- Direct Detection (Experimental) Toggle -->
+            <TextBlock Grid.Row="0" Grid.Column="4"
+               Text="Direct Detection (Experimental)"
+               HorizontalAlignment="Center"
+               Margin="30,0,0,0"
+               ToolTipService.ToolTip="Uses an undocumented Windows toggle-key event so lock key changes are still detected while elevated (admin) apps are focused."
+            />
+            <ToggleSwitch x:Name="toggleDirectDetection"
+                  Grid.Row="1" Grid.Column="4"
+                  IsOn="{x:Bind ViewModel.DirectDetectionEnabled, Mode=TwoWay}"
+                  HorizontalAlignment="Center"
+                  MinWidth="0"
+                  Margin="30,0,0,0"
+                  ToolTipService.ToolTip="Uses an undocumented Windows toggle-key event so lock key changes are still detected while elevated (admin) apps are focused."
             />
 
             <!-- Debug logging toggle -->
