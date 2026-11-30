@@ -50,4 +50,24 @@ namespace Dynamic_Lighting_Key_Indicator.Converters
         }
     }
 
+    // Name shown in the device dropdown. Windows gives Wooting keyboards' configuration interface a generic HID name, so those show the model name instead
+    public partial class DeviceNameConverter : IValueConverter
+    {
+        public object? Convert(object value, Type targetType, object parameter, string language)
+        {
+            if (value is Windows.Devices.Enumeration.DeviceInformation device)
+            {
+                if (WootingProtocol.IsWootingHidInterface(device.Id))
+                    return WootingProtocol.GetDisplayName(device.Id);
+                return device.Name;
+            }
+            return null;
+        }
+
+        public object? ConvertBack(object value, Type targetType, object parameter, string language)
+        {
+            return null;
+        }
+    }
+
 }

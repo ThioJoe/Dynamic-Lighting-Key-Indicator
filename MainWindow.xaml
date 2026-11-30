@@ -23,6 +23,58 @@
                 <Setter Property="Margin" Value="2"/>
                 <Setter Property="Padding" Value="0"/>
                 <Setter Property="CornerRadius" Value="4"/>
+                <!-- Template that keeps the button's color when hovered or pressed (the default one replaces it with the theme's hover color), and draws a stroke around it instead -->
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Grid>
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal"/>
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="HoverStroke.Opacity" Value="1"/>
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="HoverStroke.Opacity" Value="1"/>
+                                                <Setter Target="ColorFill.Opacity" Value="0.8"/>
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Disabled">
+                                            <VisualState.Setters>
+                                                <Setter Target="ColorFill.Opacity" Value="0.5"/>
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+
+                                <Border x:Name="ColorFill"
+                                        Background="{TemplateBinding Background}"
+                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                        BorderThickness="{TemplateBinding BorderThickness}"
+                                        CornerRadius="{TemplateBinding CornerRadius}"
+                                        Padding="{TemplateBinding Padding}">
+                                    <ContentPresenter Content="{TemplateBinding Content}"
+                                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                      Foreground="{TemplateBinding Foreground}"
+                                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                                </Border>
+
+                                <!-- Hover stroke, drawn just outside the button's edge -->
+                                <Border x:Name="HoverStroke"
+                                        Margin="-3"
+                                        BorderThickness="2"
+                                        CornerRadius="7"
+                                        BorderBrush="{ThemeResource TextFillColorPrimaryBrush}"
+                                        Opacity="0"
+                                        IsHitTestVisible="False"/>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
             </Style>
             
             <Style x:Key="SwapButtonStyle" TargetType="Button">
@@ -43,6 +95,7 @@
             </Style>
 
             <converters:DllPathToImageConverter x:Key="DllPathToImageConverter" />
+            <converters:DeviceNameConverter x:Key="DeviceNameConverter" />
 
         </Grid.Resources>
 
@@ -122,8 +175,34 @@
 
         </StackPanel>
 
+        <!-- Notice shown while debug logging is on, since its toggle is in the Advanced Info section. It sits over the right end of the button row, so nothing else moves when it appears -->
+        <Border Grid.Row="1"
+                Margin="0,15,0,0"
+                Padding="10,5"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Center"
+                CornerRadius="4"
+                BorderThickness="1"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                Background="{ThemeResource SystemFillColorCautionBackgroundBrush}"
+                Visibility="{x:Bind ViewModel.DebugFileLoggingEnabled, Mode=OneWay}"
+                ToolTipService.ToolTip="A debug log is being written to the desktop. It can be turned off in the Advanced Info section.">
+            <StackPanel Orientation="Horizontal">
+                <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE7BA;" FontSize="14" Margin="0,0,8,0" Foreground="{ThemeResource SystemFillColorCautionBrush}"/>
+                <TextBlock Text="Debug Logging Enabled" VerticalAlignment="Center"/>
+            </StackPanel>
+        </Border>
+
         <!-- Row with Dropdown with selectable devices and Apply Button -->
         <StackPanel Orientation="Horizontal" Grid.Row="2" Margin="0,20,0,0" HorizontalAlignment="Center">
+
+            <!-- Lighting API, which decides which devices are listed -->
+            <ComboBox Margin="0,0,10,0"
+              HorizontalAlignment="Center"
+              SelectedIndex="{x:Bind ViewModel.LightingApiIndex, Mode=TwoWay}">
+                <ComboBoxItem Content="Windows Dynamic Lighting"/>
+                <ComboBoxItem Content="Wooting Keyboards"/>
+            </ComboBox>
 
             <!-- Dropdown -->
             <ComboBox x:Name="dropdownDevices"
@@ -140,7 +219,7 @@
                                Height="16" 
                                Margin="0,0,8,0"
                                Source="{Binding Properties, Converter={StaticResource DllPathToImageConverter}}" />
-                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding Converter={StaticResource DeviceNameConverter}}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </DataTemplate>
                 </ComboBox.ItemTemplate>
@@ -193,12 +272,14 @@
                 <ColumnDefinition Width="0"/>       <!-- ??? -->
                 <ColumnDefinition Width="40"/>      <!-- Swap Column -->
                 <ColumnDefinition Width="50"/>      <!-- Off Column -->
+                <ColumnDefinition Width="Auto"/>    <!-- Applies To Column -->
             </Grid.ColumnDefinitions>
 
             <!-- Headers -->
             <TextBlock Grid.Row="0" Grid.Column="0" Text="Key" FontWeight="Bold" Margin="0,0,10,5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             <TextBlock Grid.Row="0" Grid.Column="1" Text="On" FontWeight="Bold" Margin="5,0,5,5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             <TextBlock Grid.Row="0" Grid.Column="4" Text="Off" FontWeight="Bold" Margin="5,0,5,5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <TextBlock Grid.Row="0" Grid.Column="5" Text="Color Applies To" FontWeight="Bold" Margin="15,0,0,5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
 
             <!-- Scroll Lock -->
             <TextBlock Grid.Row="1" Grid.Column="0" Text="Scroll Lock:" VerticalAlignment="Center" Margin="0,5,10,5"/>
@@ -236,6 +317,11 @@
                     >
                 <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="{Binding ScrollLockOffGlyph, Mode=OneWay}" />
             </Button>
+            <ComboBox Grid.Row="1" Grid.Column="5" Margin="15,0,0,0" MinWidth="190" VerticalAlignment="Center"
+                      SelectedIndex="{x:Bind ViewModel.ScrollLockScopeIndex, Mode=TwoWay}">
+                <ComboBoxItem Content="Just the key"/>
+                <ComboBoxItem Content="Nav cluster + arrows"/>
+            </ComboBox>
 
             <!-- Caps Lock -->
             <TextBlock Grid.Row="2" Grid.Column="0" Text="Caps Lock:" VerticalAlignment="Center" Margin="0,5,10,5"/>
@@ -272,6 +358,12 @@
                     >
                 <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="{Binding CapsLockOffGlyph, Mode=OneWay}" />
             </Button>
+            <ComboBox Grid.Row="2" Grid.Column="5" Margin="15,0,0,0" MinWidth="190" VerticalAlignment="Center"
+                      SelectedIndex="{x:Bind ViewModel.CapsLockScopeIndex, Mode=TwoWay}">
+                <ComboBoxItem Content="Just the key"/>
+                <ComboBoxItem Content="Left side (main keys)"/>
+                <ComboBoxItem Content="Full keyboard"/>
+            </ComboBox>
 
             <!-- Num Lock -->
             <TextBlock Grid.Row="3" Grid.Column="0" Text="Num Lock:" VerticalAlignment="Center" Margin="0,5,10,5"/>
@@ -307,6 +399,11 @@
                     >
                 <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="{Binding NumLockOffGlyph, Mode=OneWay}" />
             </Button>
+            <ComboBox Grid.Row="3" Grid.Column="5" Margin="15,0,0,0" MinWidth="190" VerticalAlignment="Center"
+                      SelectedIndex="{x:Bind ViewModel.NumLockScopeIndex, Mode=TwoWay}">
+                <ComboBoxItem Content="Just the key"/>
+                <ComboBoxItem Content="Whole numpad"/>
+            </ComboBox>
 
             <!-- Default -->
             <TextBlock Grid.Row="4" Grid.Column="0" Text="Default:" VerticalAlignment="Center" Margin="0,5,10,5"/>
@@ -446,23 +543,6 @@
                   ToolTipService.ToolTip="Uses an undocumented Windows toggle-key event so lock key changes are still detected while elevated (admin) apps are focused."
             />
 
-            <!-- Debug logging toggle -->
-            <TextBlock Grid.Row="0" Grid.Column="3" 
-               Text="Debug Logging" 
-               HorizontalAlignment="Center"
-               Margin="30,0,0,0"
-               ToolTipService.ToolTip="Creates debug log on the desktop."
-            />
-            <ToggleSwitch x:Name="toggleDebugLogging"
-                  Grid.Row="1" Grid.Column="3"
-                  IsOn="{x:Bind ViewModel.DebugFileLoggingEnabled, Mode=TwoWay}"
-                  HorizontalAlignment="Center"
-                  MinWidth="0" 
-                  Margin="30,0,0,0"
-                  ToolTipService.ToolTip="Creates debug log on the desktop."
-                  Toggled="ToggleDebugLogging_Toggled"
-            />
-
         </Grid>
 
         <!-- Divider Line and Informational TextBlock -->
@@ -523,6 +603,15 @@
                 <Run Text="Is Enabled: "/>
                 <Run Text="{x:Bind ViewModel.DeviceIsEnabled, Mode=OneWay}"/>
             </TextBlock>
+            <!-- Debug logging toggle -->
+            <StackPanel Orientation="Horizontal" Margin="0,5,0,0" ToolTipService.ToolTip="Creates debug log on the desktop.">
+                <TextBlock Text="Debug Logging" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <ToggleSwitch x:Name="toggleDebugLogging"
+                      IsOn="{x:Bind ViewModel.DebugFileLoggingEnabled, Mode=TwoWay}"
+                      MinWidth="0"
+                      Toggled="ToggleDebugLogging_Toggled"
+                />
+            </StackPanel>
         </StackPanel>
 
     </Grid>

@@ -74,6 +74,21 @@ namespace Dynamic_Lighting_Key_Indicator
         Off,
         Both
     }
+    // Which API is used to find and control lighting devices
+    public enum LightingApi
+    {
+        DynamicLighting = 0,
+        Wooting = 1
+    }
+    // Which keys show a lock key's color
+    public enum LockKeyLightingScope
+    {
+        KeyOnly = 0,
+        LeftSide = 1,       // Caps Lock: Function row and main typing keys, from Esc / F12 down to the Ctrl keys
+        FullKeyboard = 2,   // Caps Lock: All keys except the Num Lock and Scroll Lock keys
+        Numpad = 3,         // Num Lock: All numpad keys
+        NavCluster = 4      // Scroll Lock: Print Screen / Scroll Lock / Pause, Insert through Page Down, and the arrow keys
+    }
 
     // ------------------ Global Classes ------------------
     public class DeviceStatusInfo

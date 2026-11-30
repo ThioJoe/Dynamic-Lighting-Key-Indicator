@@ -333,7 +333,7 @@ namespace Dynamic_Lighting_Key_Indicator
                     return false;
 
                 // If there aren't even any attached devices, return true, since we can attach to any device
-                if (AttachedDevice == null)
+                if (AttachedDeviceInfo == null)
                     return true;
 
                 bool? attachMatch = mainWindow.AttachedDeviceMatchesDropdownSelection();
@@ -435,6 +435,63 @@ namespace Dynamic_Lighting_Key_Indicator
 
                     mainWindow.SwitchInputWatcherMode(value);
                 }
+            }
+        }
+
+        // Which lighting API is used, which decides what devices the device watcher lists
+        private int _lightingApiIndex;
+        public int LightingApiIndex
+        {
+            get => _lightingApiIndex;
+            set
+            {
+                if (value < 0 || !SetProperty(ref _lightingApiIndex, value))
+                    return;
+
+                _ = UserConfig.UpdateConfigFile_SpecificSetting_Async(
+                    setting: UserConfig.StandaloneSettings.LightingApi,
+                    configSavedOnDisk: MainWindow.SavedConfig,
+                    currentConfig: MainWindow.CurrentConfig,
+                    value: (LightingApi)value
+                );
+
+                mainWindow.OnLightingApiChanged();
+            }
+        }
+        internal LightingApi SelectedLightingApi => (LightingApi)LightingApiIndex;
+
+        // Which keys show each lock key's color. The values are the selected index of that key's dropdown.
+        // Like the colors, a change shows on the device right away, and is saved with the Save Color Settings button
+        private int _capsLockScopeIndex;
+        public int CapsLockScopeIndex
+        {
+            get => _capsLockScopeIndex;
+            set
+            {
+                if (value >= 0 && SetProperty(ref _capsLockScopeIndex, value))
+                    mainWindow.ApplyAndSaveColorSettings(saveFile: false, newConfig: null);
+            }
+        }
+
+        private int _numLockScopeIndex;
+        public int NumLockScopeIndex
+        {
+            get => _numLockScopeIndex;
+            set
+            {
+                if (value >= 0 && SetProperty(ref _numLockScopeIndex, value))
+                    mainWindow.ApplyAndSaveColorSettings(saveFile: false, newConfig: null);
+            }
+        }
+
+        private int _scrollLockScopeIndex;
+        public int ScrollLockScopeIndex
+        {
+            get => _scrollLockScopeIndex;
+            set
+            {
+                if (value >= 0 && SetProperty(ref _scrollLockScopeIndex, value))
+                    mainWindow.ApplyAndSaveColorSettings(saveFile: false, newConfig: null);
             }
         }
 
@@ -966,6 +1023,7 @@ namespace Dynamic_Lighting_Key_Indicator
         {
             StartMinimizedToTray = userConfig.StartMinimizedToTray;
             DirectDetectionEnabled = userConfig.DirectDetectionEnabled;
+            LightingApiIndex = (int)userConfig.LightingApi;
         }
 
         public Color GetColorFromString(string color)
@@ -1042,6 +1100,14 @@ namespace Dynamic_Lighting_Key_Indicator
                         break;
                 }
             }
+
+            // Which keys show each lock key's color. Set without the property setters, which would apply the settings while they're still being loaded
+            _capsLockScopeIndex = KeyGroups.IndexFromScope(VK.CapsLock, config.CapsLockScope);
+            _numLockScopeIndex = KeyGroups.IndexFromScope(VK.NumLock, config.NumLockScope);
+            _scrollLockScopeIndex = KeyGroups.IndexFromScope(VK.ScrollLock, config.ScrollLockScope);
+            OnPropertyChanged(nameof(CapsLockScopeIndex));
+            OnPropertyChanged(nameof(NumLockScopeIndex));
+            OnPropertyChanged(nameof(ScrollLockScopeIndex));
 
             ColorSetter.DefineKeyboardMainColor(DefaultColor);
 
@@ -1142,6 +1208,14 @@ namespace Dynamic_Lighting_Key_Indicator
             if (SyncNumLockOnColor != NumLockKey.onColorTiedToStandard)
                 return false;
             if (SyncNumLockOffColor != NumLockKey.offColorTiedToStandard)
+                return false;
+
+            // Which keys show each lock key's color
+            if (CapsLockScopeIndex != KeyGroups.IndexFromScope(VK.CapsLock, config.CapsLockScope))
+                return false;
+            if (NumLockScopeIndex != KeyGroups.IndexFromScope(VK.NumLock, config.NumLockScope))
+                return false;
+            if (ScrollLockScopeIndex != KeyGroups.IndexFromScope(VK.ScrollLock, config.ScrollLockScope))
                 return false;
 
             // Everything matches at this point

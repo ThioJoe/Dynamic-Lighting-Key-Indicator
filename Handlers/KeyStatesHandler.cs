@@ -187,6 +187,7 @@ namespace Dynamic_Lighting_Key_Indicator
                         {
                             Task.Run(() => ColorSetter.SetSingleMonitorKeyColor_ToKeyboard(mk));
                             //Task.Run(() => ColorSetter.SetProperColorsEveryKey_ToKeyboard());
+                            WootingController.Refresh();
                             Task.Run(() => MainViewModel.StaticUpdateLastKnownKeyState(mk));
                         }
                     }
@@ -348,6 +349,7 @@ namespace Dynamic_Lighting_Key_Indicator
 
                         lastStates[vk] = current;
                         Task.Run(() => ColorSetter.SetSingleMonitorKeyColor_ToKeyboard(mk));
+                        WootingController.Refresh();
                         Task.Run(() => MainViewModel.StaticUpdateLastKnownKeyState(mk));
                     }
 
