@@ -260,6 +260,8 @@ namespace Dynamic_Lighting_Key_Indicator
                     Logging.WriteDebug("Added device matches the saved device ID. Attempting to attach.");
                     TryAttachToSavedDevice_Async();
                 }
+
+                SelectOnlyWootingDeviceIfNoneSelected();
             });
         }
 
@@ -267,6 +269,7 @@ namespace Dynamic_Lighting_Key_Indicator
         {
             Logging.WriteDebug("Device enumeration completed.");
             DispatcherQueue.TryEnqueue(() => TryAttachToSavedDevice_Async());
+            DispatcherQueue.TryEnqueue(SelectOnlyWootingDeviceIfNoneSelected);
         }
 
         private void OnDeviceWatcherStopped(DeviceWatcher sender, object args)

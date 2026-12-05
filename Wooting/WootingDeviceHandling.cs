@@ -65,15 +65,32 @@ namespace Dynamic_Lighting_Key_Indicator
         }
 
         // Called when the lighting API dropdown changes. The listed devices and the attached device belong to the previous API,
-        // so the device watcher is stopped, the same as clicking Disable. Clicking Enable then lists the devices of the new API
+        // so a running device watcher is restarted to list the devices of the new API. The new watcher is started once the old one
+        // has stopped, because the old one's Stopped event detaches whatever device is attached
         internal void OnLightingApiChanged()
         {
-            if (!ViewModel.IsWatcherRunning)
+            if (!ViewModel.IsWatcherRunning || m_deviceWatcher == null)
                 return;
+
+            m_deviceWatcher.Stopped += (sender, args) => DispatcherQueue.TryEnqueue(() =>
+            {
+                // Unless it was started again in the meantime with the Enable button
+                if (!ViewModel.IsWatcherRunning)
+                    StartWatchingForLampArrays();
+            });
 
             AttachedDevice = null;
             availableDevices.Clear();
             StopWatchingForLampArrays();
+        }
+
+        // With the Wooting API, a keyboard that is the only one listed gets selected in the device dropdown, so it can be applied right away
+        private void SelectOnlyWootingDeviceIfNoneSelected()
+        {
+            if (currentConfig.LightingApi != LightingApi.Wooting || availableDevices.Count != 1 || dropdownDevices.SelectedIndex != -1)
+                return;
+
+            dropdownDevices.SelectedIndex = 0; // Its SelectionChanged handler updates the Apply button
         }
     }
 }

@@ -592,7 +592,7 @@ namespace Dynamic_Lighting_Key_Indicator
             //KeyStatesHandler.UpdateMonitoredKeyColorSettings(monitoredKeysList);
             currentConfig = new UserConfig(defaultColor, monitoredKeysList, ViewModel.Brightness);
 
-            // Keep the lighting API and lock key group settings, which are saved on their own when changed. Done before updating the colors below, which use them
+            // Keep the lighting API, which is saved on its own when changed, and take the lock key group settings from their dropdowns. Done before updating the colors below, which use them
             currentConfig.LightingApi = ViewModel.SelectedLightingApi;
             currentConfig.CapsLockScope = KeyGroups.ScopeFromIndex(VK.CapsLock, ViewModel.CapsLockScopeIndex);
             currentConfig.NumLockScope = KeyGroups.ScopeFromIndex(VK.NumLock, ViewModel.NumLockScopeIndex);

@@ -62,28 +62,6 @@ namespace Dynamic_Lighting_Key_Indicator
             return LayerOrder.Any(key => GetScope(key) != LockKeyLightingScope.KeyOnly);
         }
 
-        // Called when one of the dropdowns changes. Saves the setting, then redraws the colors on whichever device is attached
-        public static void ApplyScopeSetting(VK key, int index)
-        {
-            UserConfig.StandaloneSettings setting = key switch
-            {
-                VK.CapsLock => UserConfig.StandaloneSettings.CapsLockScope,
-                VK.NumLock => UserConfig.StandaloneSettings.NumLockScope,
-                _ => UserConfig.StandaloneSettings.ScrollLockScope
-            };
-
-            // This updates the current config right away, before it writes to the file
-            _ = UserConfig.UpdateConfigFile_SpecificSetting_Async(
-                setting: setting,
-                configSavedOnDisk: MainWindow.SavedConfig,
-                currentConfig: MainWindow.CurrentConfig,
-                value: ScopeFromIndex(key, index)
-            );
-
-            ColorSetter.SetProperColorsEveryKey_ToKeyboard();
-            WootingController.Refresh();
-        }
-
         // The color a lock key currently shows, and whether that color is tied to the standard color.
         // A tied color means the key's group shows the keyboard's normal colors, so the group isn't drawn over other groups
         public static (Color color, bool tiedToStandard) GetStateColor(MonitoredKey key, Color standardColor)

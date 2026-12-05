@@ -23,6 +23,58 @@
                 <Setter Property="Margin" Value="2"/>
                 <Setter Property="Padding" Value="0"/>
                 <Setter Property="CornerRadius" Value="4"/>
+                <!-- Template that keeps the button's color when hovered or pressed (the default one replaces it with the theme's hover color), and draws a stroke around it instead -->
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Grid>
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal"/>
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="HoverStroke.Opacity" Value="1"/>
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="HoverStroke.Opacity" Value="1"/>
+                                                <Setter Target="ColorFill.Opacity" Value="0.8"/>
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Disabled">
+                                            <VisualState.Setters>
+                                                <Setter Target="ColorFill.Opacity" Value="0.5"/>
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+
+                                <Border x:Name="ColorFill"
+                                        Background="{TemplateBinding Background}"
+                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                        BorderThickness="{TemplateBinding BorderThickness}"
+                                        CornerRadius="{TemplateBinding CornerRadius}"
+                                        Padding="{TemplateBinding Padding}">
+                                    <ContentPresenter Content="{TemplateBinding Content}"
+                                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                      Foreground="{TemplateBinding Foreground}"
+                                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                                </Border>
+
+                                <!-- Hover stroke, drawn just outside the button's edge -->
+                                <Border x:Name="HoverStroke"
+                                        Margin="-3"
+                                        BorderThickness="2"
+                                        CornerRadius="7"
+                                        BorderBrush="{ThemeResource TextFillColorPrimaryBrush}"
+                                        Opacity="0"
+                                        IsHitTestVisible="False"/>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
             </Style>
             
             <Style x:Key="SwapButtonStyle" TargetType="Button">
@@ -473,23 +525,6 @@
                   ToolTipService.ToolTip="Uses an undocumented Windows toggle-key event so lock key changes are still detected while elevated (admin) apps are focused."
             />
 
-            <!-- Debug logging toggle -->
-            <TextBlock Grid.Row="0" Grid.Column="3" 
-               Text="Debug Logging" 
-               HorizontalAlignment="Center"
-               Margin="30,0,0,0"
-               ToolTipService.ToolTip="Creates debug log on the desktop."
-            />
-            <ToggleSwitch x:Name="toggleDebugLogging"
-                  Grid.Row="1" Grid.Column="3"
-                  IsOn="{x:Bind ViewModel.DebugFileLoggingEnabled, Mode=TwoWay}"
-                  HorizontalAlignment="Center"
-                  MinWidth="0" 
-                  Margin="30,0,0,0"
-                  ToolTipService.ToolTip="Creates debug log on the desktop."
-                  Toggled="ToggleDebugLogging_Toggled"
-            />
-
         </Grid>
 
         <!-- Divider Line and Informational TextBlock -->
@@ -550,6 +585,15 @@
                 <Run Text="Is Enabled: "/>
                 <Run Text="{x:Bind ViewModel.DeviceIsEnabled, Mode=OneWay}"/>
             </TextBlock>
+            <!-- Debug logging toggle -->
+            <StackPanel Orientation="Horizontal" Margin="0,5,0,0" ToolTipService.ToolTip="Creates debug log on the desktop.">
+                <TextBlock Text="Debug Logging" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <ToggleSwitch x:Name="toggleDebugLogging"
+                      IsOn="{x:Bind ViewModel.DebugFileLoggingEnabled, Mode=TwoWay}"
+                      MinWidth="0"
+                      Toggled="ToggleDebugLogging_Toggled"
+                />
+            </StackPanel>
         </StackPanel>
 
     </Grid>
