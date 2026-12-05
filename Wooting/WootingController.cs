@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -15,7 +14,7 @@ namespace Dynamic_Lighting_Key_Indicator
     // Only the group options are drawn on a Wooting keyboard. With "Just the key", the keyboard's own lock indicator (set in Wootility) is left alone.
     // A group whose current color is tied to the standard color shows the keyboard's profile lighting instead of a color.
     //
-    // All device I/O runs on one worker thread, since each command waits for the keyboard's answer.
+    // All device I/O runs on one worker thread, since each command blocks until the keyboard accepts it, and most also wait for its answer.
     internal static class WootingController
     {
         private const int ResponseTimeoutMs = 250;
@@ -57,6 +56,14 @@ namespace Dynamic_Lighting_Key_Indicator
                 _device = device;
                 _boardColumns = WootingProtocol.GetModel(WootingProtocol.GetProductId(devicePath) ?? 0).Columns;
                 _commandsWithoutAnswer.Clear();
+
+                // libwootility's list of commands that get an answer, made on a D1 DA board, leaves out the single key commands.
+                // So on D1 DA boards they're sent without waiting, instead of finding that out through a timeout in the middle of the first update
+                if (device.UsesD1DA)
+                {
+                    _commandsWithoutAnswer.Add(WootingProtocol.CommandSingleColor);
+                    _commandsWithoutAnswer.Add(WootingProtocol.CommandSingleReset);
+                }
 
                 SendCommand(WootingProtocol.BuildCommand(device, WootingProtocol.CommandResetAll));
 
@@ -294,7 +301,7 @@ namespace Dynamic_Lighting_Key_Indicator
         }
 
         // Sends a command and waits for the keyboard's answer like the SDK does, so commands aren't sent faster than the keyboard handles them.
-        // If the keyboard doesn't answer a command, that command is not waited for again, and a short pause is used instead
+        // If the keyboard doesn't answer a command, that command is not waited for again. Sending a feature report only returns once the keyboard has accepted it, so the next one follows right away
         private static void SendCommand(byte[] report)
         {
             if (_device == null)
@@ -310,10 +317,7 @@ namespace Dynamic_Lighting_Key_Indicator
             }
 
             if (_commandsWithoutAnswer.Contains(command))
-            {
-                PauseBriefly();
                 return;
-            }
 
             byte[] input = new byte[_device.InputReportLength];
             long deadline = Environment.TickCount64 + ResponseTimeoutMs;
@@ -334,14 +338,6 @@ namespace Dynamic_Lighting_Key_Indicator
 
             _commandsWithoutAnswer.Add(command);
             Logging.WriteDebug($"Wooting: No answer to command {command}, so it won't be waited for again.");
-        }
-
-        // About 2 milliseconds. Thread.Sleep(1) can take around 15 ms on Windows, which adds up over many keys
-        private static void PauseBriefly()
-        {
-            long end = Stopwatch.GetTimestamp() + (Stopwatch.Frequency / 500);
-            while (Stopwatch.GetTimestamp() < end)
-                Thread.SpinWait(100);
         }
     }
 }
