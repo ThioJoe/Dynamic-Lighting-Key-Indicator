@@ -122,6 +122,7 @@ namespace Dynamic_Lighting_Key_Indicator
 
         public static readonly byte NumLockKey = KeyId(1, 17);
         public static readonly byte ScrollLockKey = KeyId(0, 16);
+        public static readonly byte ScrollLockKeySwapped = KeyId(0, 15); // Where Scroll Lock is when it's swapped with Pause in Wootility, like on a standard layout
 
         // Columns that have a key in each row of a full size board. ISO-only keys are included
         private static readonly int[][] KeyColumnsByRow =
@@ -134,8 +135,9 @@ namespace Dynamic_Lighting_Key_Indicator
             [0, 1, 2, 6, 10, 11, 12, 13, 14, 15, 16, 18, 19],                            // Ctrl row, Left, Down, Right, numpad 0 .
         ];
 
-        // Positions of the keys in a lock key's group that exist on a board with this many matrix columns
-        public static List<byte> GetGroupKeys(LockKeyLightingScope scope, int boardColumns)
+        // Positions of the keys in a lock key's group that exist on a board with this many matrix columns.
+        // scrollLockKey is the Scroll Lock key's position, which the full keyboard group leaves out
+        public static List<byte> GetGroupKeys(LockKeyLightingScope scope, int boardColumns, byte scrollLockKey)
         {
             List<byte> keys = [];
             for (int row = 0; row < MatrixRows; row++)
@@ -151,7 +153,7 @@ namespace Dynamic_Lighting_Key_Indicator
                         LockKeyLightingScope.LeftSide => column <= 13,
                         LockKeyLightingScope.NavCluster => column >= 14 && column <= 16,
                         LockKeyLightingScope.Numpad => column >= 17 && row >= 1,
-                        LockKeyLightingScope.FullKeyboard => key != NumLockKey && key != ScrollLockKey,
+                        LockKeyLightingScope.FullKeyboard => key != NumLockKey && key != scrollLockKey,
                         _ => false
                     };
 
