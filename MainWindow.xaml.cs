@@ -617,6 +617,7 @@ namespace Dynamic_Lighting_Key_Indicator
             currentConfig.StartMinimizedToTray = ViewModel.StartMinimizedToTray; 
             // Do this otherwise clicking Save Color Settings resets it on disk
             currentConfig.DirectDetectionEnabled = ViewModel.DirectDetectionEnabled;
+            currentConfig.DebugLoggingEnabled = ViewModel.DebugFileLoggingEnabled;
 
             if (saveFile)
             {

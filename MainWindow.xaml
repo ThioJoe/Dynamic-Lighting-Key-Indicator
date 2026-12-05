@@ -175,6 +175,24 @@
 
         </StackPanel>
 
+        <!-- Notice shown while debug logging is on, since its toggle is in the Advanced Info section. It sits over the right end of the button row, so nothing else moves when it appears -->
+        <Border Grid.Row="1"
+                Margin="0,15,0,0"
+                Padding="10,5"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Center"
+                CornerRadius="4"
+                BorderThickness="1"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                Background="{ThemeResource SystemFillColorCautionBackgroundBrush}"
+                Visibility="{x:Bind ViewModel.DebugFileLoggingEnabled, Mode=OneWay}"
+                ToolTipService.ToolTip="A debug log is being written to the desktop. It can be turned off in the Advanced Info section.">
+            <StackPanel Orientation="Horizontal">
+                <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE7BA;" FontSize="14" Margin="0,0,8,0" Foreground="{ThemeResource SystemFillColorCautionBrush}"/>
+                <TextBlock Text="Debug Logging Enabled" VerticalAlignment="Center"/>
+            </StackPanel>
+        </Border>
+
         <!-- Row with Dropdown with selectable devices and Apply Button -->
         <StackPanel Orientation="Horizontal" Grid.Row="2" Margin="0,20,0,0" HorizontalAlignment="Center">
 
