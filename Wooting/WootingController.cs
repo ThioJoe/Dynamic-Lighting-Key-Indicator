@@ -231,7 +231,7 @@ namespace Dynamic_Lighting_Key_Indicator
             }
 
             // The Num Lock and Scroll Lock keys aren't part of the full keyboard option. Unless their own group colors them, they go back to the keyboard's lighting
-            foreach (byte key in new[] { WootingProtocol.NumLockKey, WootingProtocol.ScrollLockKey })
+            foreach (byte key in new[] { WootingProtocol.NumLockKey, GetScrollLockKey() })
             {
                 if (!wanted.ContainsKey(key) && (key & 0x1F) < _boardColumns)
                     SendCommand(WootingProtocol.BuildCommand(_device, WootingProtocol.CommandSingleReset, p3: key));
@@ -286,11 +286,17 @@ namespace Dynamic_Lighting_Key_Indicator
                 if (scope == LockKeyLightingScope.FullKeyboard)
                     fullKeyboard = true;
 
-                foreach (byte keyPosition in WootingProtocol.GetGroupKeys(scope, _boardColumns))
+                foreach (byte keyPosition in WootingProtocol.GetGroupKeys(scope, _boardColumns, GetScrollLockKey()))
                     wanted[keyPosition] = color;
             }
 
             return (wanted, fullKeyboard);
+        }
+
+        // Wooting boards have Scroll Lock to the right of Pause, unless the two were swapped in Wootility and the setting for that is on
+        private static byte GetScrollLockKey()
+        {
+            return MainWindow.CurrentConfig.WootingScrollLockPauseSwapped ? WootingProtocol.ScrollLockKeySwapped : WootingProtocol.ScrollLockKey;
         }
 
         // Sends a command and waits for the keyboard's answer like the SDK does, so commands aren't sent faster than the keyboard handles them.

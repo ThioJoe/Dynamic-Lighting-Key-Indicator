@@ -603,13 +603,22 @@
                 <Run Text="Is Enabled: "/>
                 <Run Text="{x:Bind ViewModel.DeviceIsEnabled, Mode=OneWay}"/>
             </TextBlock>
-            <!-- Debug logging toggle -->
-            <StackPanel Orientation="Horizontal" Margin="0,5,0,0" ToolTipService.ToolTip="Creates debug log on the desktop.">
-                <TextBlock Text="Debug Logging" VerticalAlignment="Center" Margin="0,0,12,0"/>
+            <!-- Debug logging toggle, and the toggle for Wooting keyboards with Scroll Lock and Pause swapped.
+                 Side by side, because the window grows by an estimated height per row the first time this section expands -->
+            <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                <TextBlock Text="Debug Logging" VerticalAlignment="Center" Margin="0,0,12,0" ToolTipService.ToolTip="Creates debug log on the desktop."/>
                 <ToggleSwitch x:Name="toggleDebugLogging"
                       IsOn="{x:Bind ViewModel.DebugFileLoggingEnabled, Mode=TwoWay}"
                       MinWidth="0"
+                      ToolTipService.ToolTip="Creates debug log on the desktop."
                       Toggled="ToggleDebugLogging_Toggled"
+                />
+                <TextBlock Text="Wooting: Scroll Lock and Pause Swapped" VerticalAlignment="Center" Margin="30,0,12,0"
+                      ToolTipService.ToolTip="Turn on if Scroll Lock and Pause are swapped in Wootility, so Scroll Lock is the middle key next to Print Screen. Caps Lock's full keyboard option then leaves out that key instead of the right one."/>
+                <ToggleSwitch x:Name="toggleWootingScrollLockPauseSwapped"
+                      IsOn="{x:Bind ViewModel.WootingScrollLockPauseSwapped, Mode=TwoWay}"
+                      MinWidth="0"
+                      ToolTipService.ToolTip="Turn on if Scroll Lock and Pause are swapped in Wootility, so Scroll Lock is the middle key next to Print Screen. Caps Lock's full keyboard option then leaves out that key instead of the right one."
                 />
             </StackPanel>
         </StackPanel>

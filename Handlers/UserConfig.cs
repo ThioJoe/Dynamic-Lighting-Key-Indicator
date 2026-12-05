@@ -34,6 +34,8 @@ namespace Dynamic_Lighting_Key_Indicator
         public LockKeyLightingScope NumLockScope { get; set; } = LockKeyLightingScope.KeyOnly;
         [JsonInclude]
         public LockKeyLightingScope ScrollLockScope { get; set; } = LockKeyLightingScope.KeyOnly;
+        [JsonInclude]
+        public bool WootingScrollLockPauseSwapped { get; set; } = false;
 
         public readonly static int DefaultBrightness = 100;
         public readonly static RGBTuple DefaultStandardKeyColor = (R: 0, G: 0, B: 255);
@@ -143,6 +145,13 @@ namespace Dynamic_Lighting_Key_Indicator
                         DiskSettingWasDifferent = true;
                     configSavedOnDisk.LightingApi = (LightingApi)value;
                     currentConfig.LightingApi = (LightingApi)value;
+                    break;
+
+                case StandaloneSettings.WootingScrollLockPauseSwapped:
+                    if (configSavedOnDisk.WootingScrollLockPauseSwapped != (bool)value)
+                        DiskSettingWasDifferent = true;
+                    configSavedOnDisk.WootingScrollLockPauseSwapped = (bool)value;
+                    currentConfig.WootingScrollLockPauseSwapped = (bool)value;
                     break;
 
                 default:
@@ -280,7 +289,8 @@ namespace Dynamic_Lighting_Key_Indicator
                 LightingApi = this.LightingApi,
                 CapsLockScope = this.CapsLockScope,
                 NumLockScope = this.NumLockScope,
-                ScrollLockScope = this.ScrollLockScope
+                ScrollLockScope = this.ScrollLockScope,
+                WootingScrollLockPauseSwapped = this.WootingScrollLockPauseSwapped
             };
 
             return clonedConfig;
@@ -295,7 +305,8 @@ namespace Dynamic_Lighting_Key_Indicator
             StartMinimizedToTray,
             DirectDetectionEnabled,
             DebugLoggingEnabled,
-            LightingApi
+            LightingApi,
+            WootingScrollLockPauseSwapped
         }
 
         private static (string, string) GetStandaloneSettingStringAndValue(StandaloneSettings setting, object value)
@@ -309,6 +320,7 @@ namespace Dynamic_Lighting_Key_Indicator
                     StandaloneSettings.DebugLoggingEnabled => "DebugLoggingEnabled",
                     StandaloneSettings.DirectDetectionEnabled => "DirectDetectionEnabled",
                     StandaloneSettings.LightingApi => "LightingApi",
+                    StandaloneSettings.WootingScrollLockPauseSwapped => "WootingScrollLockPauseSwapped",
                     _ => "Unknown"
                 };
 

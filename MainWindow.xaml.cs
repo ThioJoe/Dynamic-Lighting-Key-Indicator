@@ -618,6 +618,7 @@ namespace Dynamic_Lighting_Key_Indicator
             // Do this otherwise clicking Save Color Settings resets it on disk
             currentConfig.DirectDetectionEnabled = ViewModel.DirectDetectionEnabled;
             currentConfig.DebugLoggingEnabled = ViewModel.DebugFileLoggingEnabled;
+            currentConfig.WootingScrollLockPauseSwapped = ViewModel.WootingScrollLockPauseSwapped;
 
             if (saveFile)
             {

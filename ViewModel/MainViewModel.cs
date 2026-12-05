@@ -460,6 +460,27 @@ namespace Dynamic_Lighting_Key_Indicator
         }
         internal LightingApi SelectedLightingApi => (LightingApi)LightingApiIndex;
 
+        // For Wooting keyboards where Scroll Lock and Pause were swapped in Wootility, so Scroll Lock is the middle key of the Print Screen group
+        private bool _wootingScrollLockPauseSwapped;
+        public bool WootingScrollLockPauseSwapped
+        {
+            get => _wootingScrollLockPauseSwapped;
+            set
+            {
+                if (SetProperty(ref _wootingScrollLockPauseSwapped, value))
+                {
+                    _ = UserConfig.UpdateConfigFile_SpecificSetting_Async(
+                        setting: UserConfig.StandaloneSettings.WootingScrollLockPauseSwapped,
+                        configSavedOnDisk: MainWindow.SavedConfig,
+                        currentConfig: MainWindow.CurrentConfig,
+                        value: value
+                    );
+
+                    WootingController.Refresh();
+                }
+            }
+        }
+
         // Which keys show each lock key's color. The values are the selected index of that key's dropdown.
         // Like the colors, a change shows on the device right away, and is saved with the Save Color Settings button
         private int _capsLockScopeIndex;
@@ -1024,6 +1045,7 @@ namespace Dynamic_Lighting_Key_Indicator
             StartMinimizedToTray = userConfig.StartMinimizedToTray;
             DirectDetectionEnabled = userConfig.DirectDetectionEnabled;
             LightingApiIndex = (int)userConfig.LightingApi;
+            WootingScrollLockPauseSwapped = userConfig.WootingScrollLockPauseSwapped;
         }
 
         public Color GetColorFromString(string color)
