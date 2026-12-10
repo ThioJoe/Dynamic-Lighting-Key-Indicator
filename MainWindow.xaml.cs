@@ -285,8 +285,8 @@ namespace Dynamic_Lighting_Key_Indicator
                 {
                     statusInfo = new(DeviceStatusInfo.Msg.AttachedNotConnected);
                 }
-                // If the device is attached but is not available, show warning
-                else if (AttachedDevice?.lampArray?.IsAvailable == false)
+                // If the device is attached but is not available, or is only as long as this app is in the foreground, show warning
+                else if (AttachedDevice?.lampArray is LampArray lampArray && !BackgroundLightControl.IsControllableInBackground(lampArray))
                 {
                     statusInfo = new(DeviceStatusInfo.Msg.NotAvailable);
                 }
@@ -761,9 +761,19 @@ namespace Dynamic_Lighting_Key_Indicator
         }
 
         // ----------------------------------- GENERAL EVENT HANDLERS -----------------------------------
-        private void MainWindow_Activated(object sender, Microsoft.UI.Xaml.WindowActivatedEventArgs args)
+        private async void MainWindow_Activated(object sender, Microsoft.UI.Xaml.WindowActivatedEventArgs args)
         {
             //System.Diagnostics.Debug.WriteLine($"Window activation state: {args.WindowActivationState}");
+
+            // When the window stops being the active one, see whether the device stays available without it. There is only an event for that if it doesn't.
+            // Waits a moment first, since Windows takes one to hand the lights to another app
+            if (args.WindowActivationState == WindowActivationState.Deactivated)
+            {
+                await Task.Delay(1000);
+
+                if (AttachedDevice?.lampArray is LampArray lampArray && BackgroundLightControl.NoteAvailabilityIfInBackground(lampArray))
+                    UpdateStatusMessage();
+            }
         }
 
         // This will handle the redirected activation from the protocol (URL) activation of further instances
@@ -813,6 +823,7 @@ namespace Dynamic_Lighting_Key_Indicator
 
         private void OnAttachedDeviceSet()
         {
+            BackgroundLightControl.ForgetDevice();
             UpdateAttachedLampArrayDisplayName();
             ViewModel.UpdateAttachedDeviceStatus();
         }
