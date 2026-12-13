@@ -28,7 +28,7 @@ An app that uses the Windows 11 "Dynamic Lighting" API to change the color of th
   - Wooting keyboards
 
 ## How to Download and Use
-1.  Go to the (Releases Page)[https://github.com/ThioJoe/Dynamic-Lighting-Key-Indicator/releases].
+1.  Go to the [Releases](https://github.com/ThioJoe/Dynamic-Lighting-Key-Indicator/releases) page on the right.
 2.  For the latest release, look under `Assets` and download the `.msix` installer and run it.
      - Note: There are two different installers available, most people want the standard one, _not_ the "UserOnly" one.      
 4.  Run the installer, then configure the settings to your liking. The app will run in the background and is accessible via the system tray icon.
