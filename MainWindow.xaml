@@ -175,7 +175,7 @@
 
         </StackPanel>
 
-        <!-- Notice shown while debug logging is on, since its toggle is in the Advanced Info section. It sits over the right end of the button row, so nothing else moves when it appears -->
+        <!-- Notice shown while debug logging is on, since its toggle is in the Advanced section. It sits over the right end of the button row, so nothing else moves when it appears -->
         <Border Grid.Row="1"
                 Margin="0,15,0,0"
                 Padding="10,5"
@@ -186,7 +186,7 @@
                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                 Background="{ThemeResource SystemFillColorCautionBackgroundBrush}"
                 Visibility="{x:Bind ViewModel.DebugFileLoggingEnabled, Mode=OneWay}"
-                ToolTipService.ToolTip="A debug log is being written to the desktop. It can be turned off in the Advanced Info section.">
+                ToolTipService.ToolTip="A debug log is being written to the desktop. It can be turned off in the Advanced section.">
             <StackPanel Orientation="Horizontal">
                 <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE7BA;" FontSize="14" Margin="0,0,8,0" Foreground="{ThemeResource SystemFillColorCautionBrush}"/>
                 <TextBlock Text="Debug Logging Enabled" VerticalAlignment="Center"/>
@@ -428,7 +428,13 @@
         
         <!-- Brightness Slider -->
         <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,5,0,0">
-            <TextBlock x:Name="labelGlobalBrightness"  Text="Global Brightness:" VerticalAlignment="Center" Margin="0,0,0,0"/>
+            <!-- With the Wooting API, the slider applies to the colors this app sets while this is checked. Unchecked, they keep the profile's brightness. No label, to keep the row short -->
+            <CheckBox MinWidth="0" Padding="0" Margin="0,0,10,0" VerticalAlignment="Center"
+                      IsChecked="{x:Bind ViewModel.WootingUseSliderBrightness_IsChecked, Mode=TwoWay}"
+                      Visibility="{x:Bind ViewModel.IsWootingApiSelected, Mode=OneWay}"
+                      AutomationProperties.Name="Use the brightness slider"
+                      ToolTipService.ToolTip="Use the brightness slider for the colors set by this app. When unchecked, they keep the brightness of the Wooting keyboard's profile."/>
+            <TextBlock x:Name="labelGlobalBrightness"  Text="{x:Bind ViewModel.BrightnessLabel, Mode=OneWay}" VerticalAlignment="Center" Margin="0,0,0,0"/>
             <Slider x:Name="sliderBrightness" 
                 Width="200" 
                 Minimum="0" 
@@ -436,9 +442,10 @@
                 Margin="10,5,0,0"
                 Value="{x:Bind ViewModel.Brightness, Mode=TwoWay}"
                 ValueChanged="OnBrightnessSliderChanged"
+                IsEnabled="{x:Bind ViewModel.IsBrightnessSliderEnabled, Mode=OneWay}"
                 />
-            <!-- With the Wooting API, the keyboard's profile lighting keeps its own brightness -->
-            <TextBlock Text="Only applies to colors set by this app" VerticalAlignment="Center" Margin="15,0,0,0" FontSize="12"
+            <!-- With the Wooting API, the keyboard's profile lighting keeps its own brightness. While the check box is unchecked, so do the colors this app sets -->
+            <TextBlock Text="{x:Bind ViewModel.WootingBrightnessNote, Mode=OneWay}" VerticalAlignment="Center" Margin="15,0,0,0" FontSize="12"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                        Visibility="{x:Bind ViewModel.IsWootingApiSelected, Mode=OneWay}"/>
         </StackPanel>
@@ -526,7 +533,7 @@
 
             <!-- Advanced Info Mode Toggle -->
             <TextBlock Grid.Row="0" Grid.Column="2" 
-               Text="Advanced Info" 
+               Text="Advanced" 
                HorizontalAlignment="Center"
                Margin="30,0,0,0"
             />
@@ -537,22 +544,6 @@
                 HorizontalAlignment="Center"
                 MinWidth="0" 
                 Margin="30,0,0,0"
-            />
-
-            <!-- Direct Detection (Experimental) Toggle -->
-            <TextBlock Grid.Row="0" Grid.Column="4"
-               Text="Direct Detection (Experimental)"
-               HorizontalAlignment="Center"
-               Margin="30,0,0,0"
-               ToolTipService.ToolTip="Uses an undocumented Windows toggle-key event so lock key changes are still detected while elevated (admin) apps are focused."
-            />
-            <ToggleSwitch x:Name="toggleDirectDetection"
-                  Grid.Row="1" Grid.Column="4"
-                  IsOn="{x:Bind ViewModel.DirectDetectionEnabled, Mode=TwoWay}"
-                  HorizontalAlignment="Center"
-                  MinWidth="0"
-                  Margin="30,0,0,0"
-                  ToolTipService.ToolTip="Uses an undocumented Windows toggle-key event so lock key changes are still detected while elevated (admin) apps are focused."
             />
 
         </Grid>
@@ -631,6 +622,16 @@
                       IsOn="{x:Bind ViewModel.WootingScrollLockPauseSwapped, Mode=TwoWay}"
                       MinWidth="0"
                       ToolTipService.ToolTip="Turn on if Scroll Lock and Pause are swapped in Wootility, so Scroll Lock is the middle key next to Print Screen. Caps Lock's full keyboard option then leaves out that key instead of the right one."
+                />
+            </StackPanel>
+            <!-- Direct Detection (Experimental) Toggle. On its own row, since the row above has no room for it -->
+            <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                <TextBlock Text="Direct Detection (Experimental)" VerticalAlignment="Center" Margin="0,0,12,0"
+                      ToolTipService.ToolTip="Uses an undocumented Windows toggle-key event so lock key changes are still detected while elevated (admin) apps are focused."/>
+                <ToggleSwitch x:Name="toggleDirectDetection"
+                      IsOn="{x:Bind ViewModel.DirectDetectionEnabled, Mode=TwoWay}"
+                      MinWidth="0"
+                      ToolTipService.ToolTip="Uses an undocumented Windows toggle-key event so lock key changes are still detected while elevated (admin) apps are focused."
                 />
             </StackPanel>
         </StackPanel>

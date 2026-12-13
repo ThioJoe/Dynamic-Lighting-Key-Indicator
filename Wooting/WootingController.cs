@@ -15,7 +15,7 @@ namespace Dynamic_Lighting_Key_Indicator
     // With "Just the key", the keyboard's own lock indicator (set in Wootility) is used. But the keyboard turns its lock indicators off while an app controls its lighting,
     //      so while a group option is drawn, the lock keys set to "Just the key" are drawn here too, in their own colors.
     // A group whose current color is tied to the standard color shows the keyboard's profile lighting instead of a color.
-    // The brightness setting dims only the colors drawn here. The profile lighting keeps the brightness set in Wootility.
+    // The brightness setting dims only the colors drawn here, unless they're set to keep the profile's brightness. The profile lighting keeps the brightness set in Wootility.
     //
     // All device I/O runs on one worker thread, since each command waits for the keyboard's answer.
     internal static class WootingController
@@ -271,7 +271,7 @@ namespace Dynamic_Lighting_Key_Indicator
         {
             Dictionary<byte, Color> wanted = [];
             bool fullKeyboard = false;
-            int brightness = MainWindow.CurrentConfig.Brightness;
+            int brightness = MainWindow.CurrentConfig.WootingUseProfileBrightness ? 100 : MainWindow.CurrentConfig.Brightness;
 
             foreach (VK key in KeyGroups.LayerOrder)
             {

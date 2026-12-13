@@ -36,6 +36,8 @@ namespace Dynamic_Lighting_Key_Indicator
         public LockKeyLightingScope ScrollLockScope { get; set; } = LockKeyLightingScope.KeyOnly;
         [JsonInclude]
         public bool WootingScrollLockPauseSwapped { get; set; } = false;
+        [JsonInclude]
+        public bool WootingUseProfileBrightness { get; set; } = false;
 
         public readonly static int DefaultBrightness = 100;
         public readonly static RGBTuple DefaultStandardKeyColor = (R: 0, G: 0, B: 255);
@@ -291,7 +293,8 @@ namespace Dynamic_Lighting_Key_Indicator
                 CapsLockScope = this.CapsLockScope,
                 NumLockScope = this.NumLockScope,
                 ScrollLockScope = this.ScrollLockScope,
-                WootingScrollLockPauseSwapped = this.WootingScrollLockPauseSwapped
+                WootingScrollLockPauseSwapped = this.WootingScrollLockPauseSwapped,
+                WootingUseProfileBrightness = this.WootingUseProfileBrightness
             };
 
             return clonedConfig;

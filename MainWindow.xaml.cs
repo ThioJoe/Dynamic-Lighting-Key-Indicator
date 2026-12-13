@@ -592,9 +592,10 @@ namespace Dynamic_Lighting_Key_Indicator
             //KeyStatesHandler.UpdateMonitoredKeyColorSettings(monitoredKeysList);
             currentConfig = new UserConfig(defaultColor, monitoredKeysList, ViewModel.Brightness);
 
-            // Keep the lighting API and the Wooting Scroll Lock setting, which are saved on their own when changed, and take the lock key group settings from their dropdowns. Done before updating the colors below, which use them
+            // Keep the lighting API and the Wooting Scroll Lock setting, which are saved on their own when changed, and take the lock key group settings and the Wooting profile brightness setting from the GUI. Done before updating the colors below, which use them
             currentConfig.LightingApi = ViewModel.SelectedLightingApi;
             currentConfig.WootingScrollLockPauseSwapped = ViewModel.WootingScrollLockPauseSwapped;
+            currentConfig.WootingUseProfileBrightness = ViewModel.WootingUseProfileBrightness;
             currentConfig.CapsLockScope = KeyGroups.ScopeFromIndex(VK.CapsLock, ViewModel.CapsLockScopeIndex);
             currentConfig.NumLockScope = KeyGroups.ScopeFromIndex(VK.NumLock, ViewModel.NumLockScopeIndex);
             currentConfig.ScrollLockScope = KeyGroups.ScopeFromIndex(VK.ScrollLock, ViewModel.ScrollLockScopeIndex);

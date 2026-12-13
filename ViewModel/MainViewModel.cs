@@ -450,6 +450,8 @@ namespace Dynamic_Lighting_Key_Indicator
 
                 OnPropertyChanged(nameof(IsWootingApiSelected));
                 OnPropertyChanged(nameof(IsDefaultColorEditable));
+                OnPropertyChanged(nameof(IsBrightnessSliderEnabled));
+                OnPropertyChanged(nameof(BrightnessLabel));
 
                 _ = UserConfig.UpdateConfigFile_SpecificSetting_Async(
                     setting: UserConfig.StandaloneSettings.LightingApi,
@@ -467,6 +469,36 @@ namespace Dynamic_Lighting_Key_Indicator
         // and the brightness only applies to the colors this app sets. The GUI shows both
         public bool IsWootingApiSelected => SelectedLightingApi == LightingApi.Wooting;
         public bool IsDefaultColorEditable => !IsWootingApiSelected;
+
+        // With the Wooting API, whether the colors this app sets keep the brightness of the keyboard's profile, instead of being dimmed by the slider.
+        // Like the colors, a change shows on the device right away, and is saved with the Save Color Settings button
+        private bool _wootingUseProfileBrightness;
+        public bool WootingUseProfileBrightness
+        {
+            get => _wootingUseProfileBrightness;
+            set
+            {
+                if (SetProperty(ref _wootingUseProfileBrightness, value))
+                {
+                    OnPropertyChanged(nameof(WootingUseSliderBrightness_IsChecked));
+                    OnPropertyChanged(nameof(IsBrightnessSliderEnabled));
+                    OnPropertyChanged(nameof(WootingBrightnessNote));
+                    mainWindow.ApplyAndSaveColorSettings(saveFile: false, newConfig: null);
+                }
+            }
+        }
+        // For the check box, which is checked while the slider applies. Its IsChecked is a nullable bool
+        public bool? WootingUseSliderBrightness_IsChecked
+        {
+            get => !WootingUseProfileBrightness;
+            set => WootingUseProfileBrightness = value != true;
+        }
+        public bool IsBrightnessSliderEnabled => !(IsWootingApiSelected && WootingUseProfileBrightness);
+
+        // With the Wooting API the slider only applies to the colors this app sets, so it isn't called global there
+        public string BrightnessLabel => IsWootingApiSelected ? "Brightness:" : "Global Brightness:";
+        // The note next to the slider with the Wooting API
+        public string WootingBrightnessNote => WootingUseProfileBrightness ? "Uses the Wooting profile's brightness" : "Only applies to colors set by this app";
 
         // For Wooting keyboards where Scroll Lock and Pause were swapped in Wootility, so Scroll Lock is the middle key of the Print Screen group
         private bool _wootingScrollLockPauseSwapped;
@@ -1157,6 +1189,13 @@ namespace Dynamic_Lighting_Key_Indicator
             OnPropertyChanged(nameof(NumLockScopeIndex));
             OnPropertyChanged(nameof(ScrollLockScopeIndex));
 
+            // Same for the Wooting profile brightness check box
+            _wootingUseProfileBrightness = config.WootingUseProfileBrightness;
+            OnPropertyChanged(nameof(WootingUseProfileBrightness));
+            OnPropertyChanged(nameof(WootingUseSliderBrightness_IsChecked));
+            OnPropertyChanged(nameof(IsBrightnessSliderEnabled));
+            OnPropertyChanged(nameof(WootingBrightnessNote));
+
             ColorSetter.DefineKeyboardMainColor(DefaultColor);
 
             window.ForceUpdateButtonBackgrounds();
@@ -1264,6 +1303,10 @@ namespace Dynamic_Lighting_Key_Indicator
             if (NumLockScopeIndex != KeyGroups.IndexFromScope(VK.NumLock, config.NumLockScope))
                 return false;
             if (ScrollLockScopeIndex != KeyGroups.IndexFromScope(VK.ScrollLock, config.ScrollLockScope))
+                return false;
+
+            // Wooting profile brightness check box
+            if (WootingUseProfileBrightness != config.WootingUseProfileBrightness)
                 return false;
 
             // Everything matches at this point
