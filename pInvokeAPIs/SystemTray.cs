@@ -177,9 +177,9 @@ namespace Dynamic_Lighting_Key_Indicator
                 cbSize = (uint)Marshal.SizeOf<NOTIFYICONDATAW>(),
                 hWnd = hwnd,
                 uID = 1,
-                uFlags = NOTIFYICONDATAA_uFlags.NIF_ICON | NOTIFYICONDATAA_uFlags.NIF_MESSAGE | NOTIFYICONDATAA_uFlags.NIF_TIP,
+                uFlags = NOTIFYICONDATAA_uFlags.NIF_ICON | NOTIFYICONDATAA_uFlags.NIF_MESSAGE | NOTIFYICONDATAA_uFlags.NIF_TIP | NOTIFYICONDATAA_uFlags.NIF_SHOWTIP,
                 uCallbackMessage = (uint)WM_MESSAGE.WM_TRAYICON,
-                szTip = "Dynamic Lighting Key Indicator" // Tooltip
+                szTip = "Dynamic Lighting Key Indicator" // Tooltip. Requires NIF_SHOWTIP when using NOTIFYICON_VERSION_4
             };
 
             // Load icon from embedded resource
@@ -291,7 +291,8 @@ namespace Dynamic_Lighting_Key_Indicator
             {
                 // Extract the message code from the lower word of lParam
                 // In commit b503283103032d52cabe232afd396ccd7591f094 this wasn't necessary because the higher word was always 0,
-                //      but now it's 1 for some unknown reason
+                //      but now it's 1 because apparently with NOTIFYICON_VERSION_4, the upper word of lParam carries the icon ID,
+                //      which in this case uID = 1
                 uint mouseMessage = (uint)lParam.ToInt64() & 0xFFFF; // Extract lower word
                 //uint upperWord = (uint)lParam.ToInt64() >> 16;          // Extract upper word. Not sure what this is for
 
