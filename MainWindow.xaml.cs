@@ -1136,7 +1136,13 @@ namespace Dynamic_Lighting_Key_Indicator
 
                 if (isExpanding) // Expanding
                 {
-                    windowHeightToSet = (int)Math.Ceiling((previousRootContentHeight + infoStackHeight + extraBuffer) * scale);
+                    // The section's real height isn't known until it has been laid out, so the window is fitted to the content after that instead of using the estimate
+                    DispatcherQueue.TryEnqueue(() =>
+                    {
+                        windowRoot.UpdateLayout();
+                        AppWindow.ResizeClient(new SizeInt32((int)Math.Ceiling(windowRoot.ActualWidth * scale), (int)Math.Ceiling(windowRoot.ActualHeight * scale)));
+                    });
+                    return;
                 }
                 else // Collapsing
                 {

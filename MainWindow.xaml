@@ -589,51 +589,62 @@
             </TextBlock>
         </Expander>
         <!-- Debug Information Row -->
-        <StackPanel x:Name="AdvancedInfoStack" Grid.Row="11" Margin="0,20,0,0" HorizontalAlignment="Center" Visibility="{x:Bind ViewModel.AdvancedInfo_VisibilityBool, Mode=OneWay}">
-            <TextBlock Margin="0,5,0,0" >
-                <Run Text="Name: "/>
-                <Run Text="{x:Bind ViewModel.AttachedDeviceName, Mode=OneWay}"/>
-                    </TextBlock>
-            <TextBlock Margin="0,5,0,0" >
-                <Run Text="Is Available: "/>
-                <Run Text="{x:Bind ViewModel.DeviceIsAvailable, Mode=OneWay}"/>
-                    </TextBlock>
-            <TextBlock Margin="0,5,0,0" >
-                <Run Text="Is Connected: "/>
-                <Run Text="{x:Bind ViewModel.DeviceIsConnected, Mode=OneWay}"/>
-                    </TextBlock>
-            <TextBlock Margin="0,5,0,0" >
-                <Run Text="Is Enabled: "/>
-                <Run Text="{x:Bind ViewModel.DeviceIsEnabled, Mode=OneWay}"/>
-            </TextBlock>
-            <!-- Debug logging toggle, and the toggle for Wooting keyboards with Scroll Lock and Pause swapped.
-                 Side by side, because the window grows by an estimated height per row the first time this section expands -->
-            <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
-                <TextBlock Text="Debug Logging" VerticalAlignment="Center" Margin="0,0,12,0" ToolTipService.ToolTip="Creates debug log on the desktop."/>
-                <ToggleSwitch x:Name="toggleDebugLogging"
+        <StackPanel x:Name="AdvancedInfoStack" Grid.Row="11" Margin="0,20,0,0" HorizontalAlignment="Center" Orientation="Horizontal" Visibility="{x:Bind ViewModel.AdvancedInfo_VisibilityBool, Mode=OneWay}">
+            <!-- Device info on the left -->
+            <StackPanel>
+                <TextBlock Margin="0,5,0,0" >
+                    <Run Text="Name: "/>
+                    <Run Text="{x:Bind ViewModel.AttachedDeviceName, Mode=OneWay}"/>
+                        </TextBlock>
+                <TextBlock Margin="0,5,0,0" >
+                    <Run Text="Is Available: "/>
+                    <Run Text="{x:Bind ViewModel.DeviceIsAvailable, Mode=OneWay}"/>
+                        </TextBlock>
+                <TextBlock Margin="0,5,0,0" >
+                    <Run Text="Is Connected: "/>
+                    <Run Text="{x:Bind ViewModel.DeviceIsConnected, Mode=OneWay}"/>
+                        </TextBlock>
+                <TextBlock Margin="0,5,0,0" >
+                    <Run Text="Is Enabled: "/>
+                    <Run Text="{x:Bind ViewModel.DeviceIsEnabled, Mode=OneWay}"/>
+                </TextBlock>
+            </StackPanel>
+            <!-- Toggles on the right, one per row -->
+            <Grid Margin="60,0,0,0" RowSpacing="5" VerticalAlignment="Top">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <!-- Debug logging toggle -->
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Debug Logging" VerticalAlignment="Center" Margin="0,0,12,0" ToolTipService.ToolTip="Creates debug log on the desktop."/>
+                <ToggleSwitch x:Name="toggleDebugLogging" Grid.Row="0" Grid.Column="1"
                       IsOn="{x:Bind ViewModel.DebugFileLoggingEnabled, Mode=TwoWay}"
                       MinWidth="0"
                       ToolTipService.ToolTip="Creates debug log on the desktop."
                       Toggled="ToggleDebugLogging_Toggled"
                 />
-                <TextBlock Text="Wooting: Scroll Lock and Pause Swapped" VerticalAlignment="Center" Margin="30,0,12,0"
-                      ToolTipService.ToolTip="Turn on if Scroll Lock and Pause are swapped in Wootility, so Scroll Lock is the middle key next to Print Screen. Caps Lock's full keyboard option then leaves out that key instead of the right one."/>
-                <ToggleSwitch x:Name="toggleWootingScrollLockPauseSwapped"
-                      IsOn="{x:Bind ViewModel.WootingScrollLockPauseSwapped, Mode=TwoWay}"
-                      MinWidth="0"
-                      ToolTipService.ToolTip="Turn on if Scroll Lock and Pause are swapped in Wootility, so Scroll Lock is the middle key next to Print Screen. Caps Lock's full keyboard option then leaves out that key instead of the right one."
-                />
-            </StackPanel>
-            <!-- Direct Detection (Experimental) Toggle. On its own row, since the row above has no room for it -->
-            <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
-                <TextBlock Text="Direct Detection (Experimental)" VerticalAlignment="Center" Margin="0,0,12,0"
+                <!-- Direct Detection (Experimental) Toggle -->
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Direct Detection (Experimental)" VerticalAlignment="Center" Margin="0,0,12,0"
                       ToolTipService.ToolTip="Uses an undocumented Windows toggle-key event so lock key changes are still detected while elevated (admin) apps are focused."/>
-                <ToggleSwitch x:Name="toggleDirectDetection"
+                <ToggleSwitch x:Name="toggleDirectDetection" Grid.Row="1" Grid.Column="1"
                       IsOn="{x:Bind ViewModel.DirectDetectionEnabled, Mode=TwoWay}"
                       MinWidth="0"
                       ToolTipService.ToolTip="Uses an undocumented Windows toggle-key event so lock key changes are still detected while elevated (admin) apps are focused."
                 />
-            </StackPanel>
+                <!-- Toggle for Wooting keyboards with Scroll Lock and Pause swapped -->
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Wooting: Scroll Lock and Pause Swapped" VerticalAlignment="Center" Margin="0,0,12,0"
+                      ToolTipService.ToolTip="Turn on if Scroll Lock and Pause are swapped in Wootility, so Scroll Lock is the middle key next to Print Screen. Caps Lock's full keyboard option then leaves out that key instead of the right one."/>
+                <ToggleSwitch x:Name="toggleWootingScrollLockPauseSwapped" Grid.Row="2" Grid.Column="1"
+                      IsOn="{x:Bind ViewModel.WootingScrollLockPauseSwapped, Mode=TwoWay}"
+                      MinWidth="0"
+                      ToolTipService.ToolTip="Turn on if Scroll Lock and Pause are swapped in Wootility, so Scroll Lock is the middle key next to Print Screen. Caps Lock's full keyboard option then leaves out that key instead of the right one."
+                />
+            </Grid>
         </StackPanel>
 
     </Grid>
