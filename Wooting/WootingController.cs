@@ -14,6 +14,7 @@ namespace Dynamic_Lighting_Key_Indicator
     //
     // Only the group options are drawn on a Wooting keyboard. With "Just the key", the keyboard's own lock indicator (set in Wootility) is left alone.
     // A group whose current color is tied to the standard color shows the keyboard's profile lighting instead of a color.
+    // The brightness setting dims only the colors drawn here. The profile lighting keeps the brightness set in Wootility.
     //
     // All device I/O runs on one worker thread, since each command waits for the keyboard's answer.
     internal static class WootingController
@@ -269,6 +270,7 @@ namespace Dynamic_Lighting_Key_Indicator
         {
             Dictionary<byte, Color> wanted = [];
             bool fullKeyboard = false;
+            int brightness = MainWindow.CurrentConfig.Brightness;
 
             foreach (VK key in KeyGroups.LayerOrder)
             {
@@ -283,6 +285,8 @@ namespace Dynamic_Lighting_Key_Indicator
                 if (tiedToStandard)
                     continue;
 
+                color = ApplyBrightness(color, brightness);
+
                 if (scope == LockKeyLightingScope.FullKeyboard)
                     fullKeyboard = true;
 
@@ -291,6 +295,13 @@ namespace Dynamic_Lighting_Key_Indicator
             }
 
             return (wanted, fullKeyboard);
+        }
+
+        // Scales a color by the brightness setting, in percent
+        internal static Color ApplyBrightness(Color color, int brightnessPercent)
+        {
+            int percent = Math.Clamp(brightnessPercent, 0, 100);
+            return Color.FromArgb(color.A, (byte)((color.R * percent + 50) / 100), (byte)((color.G * percent + 50) / 100), (byte)((color.B * percent + 50) / 100));
         }
 
         // Wooting boards have Scroll Lock to the right of Pause, unless the two were swapped in Wootility and the setting for that is on

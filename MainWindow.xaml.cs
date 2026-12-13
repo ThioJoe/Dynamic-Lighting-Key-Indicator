@@ -491,13 +491,13 @@ namespace Dynamic_Lighting_Key_Indicator
         // This doesn't work when put in the viewmodel class for some reason
         internal void ForceUpdateButtonBackgrounds()
         {
-            buttonNumLockOn.Background = new SolidColorBrush(ViewModel.NumLockOnColor);
-            buttonNumLockOff.Background = new SolidColorBrush(ViewModel.NumLockOffColor);
-            buttonCapsLockOn.Background = new SolidColorBrush(ViewModel.CapsLockOnColor);
-            buttonCapsLockOff.Background = new SolidColorBrush(ViewModel.CapsLockOffColor);
-            buttonScrollLockOn.Background = new SolidColorBrush(ViewModel.ScrollLockOnColor);
-            buttonScrollLockOff.Background = new SolidColorBrush(ViewModel.ScrollLockOffColor);
-            buttonDefaultColor.Background = new SolidColorBrush(ViewModel.DefaultColor);
+            buttonNumLockOn.Background = ViewModel.NumLockOnBrush;
+            buttonNumLockOff.Background = ViewModel.NumLockOffBrush;
+            buttonCapsLockOn.Background = ViewModel.CapsLockOnBrush;
+            buttonCapsLockOff.Background = ViewModel.CapsLockOffBrush;
+            buttonScrollLockOn.Background = ViewModel.ScrollLockOnBrush;
+            buttonScrollLockOff.Background = ViewModel.ScrollLockOffBrush;
+            buttonDefaultColor.Background = ViewModel.DefaultColorBrush;
         }
 
         // Determine whether to use white or black text based on the background color
@@ -592,8 +592,9 @@ namespace Dynamic_Lighting_Key_Indicator
             //KeyStatesHandler.UpdateMonitoredKeyColorSettings(monitoredKeysList);
             currentConfig = new UserConfig(defaultColor, monitoredKeysList, ViewModel.Brightness);
 
-            // Keep the lighting API, which is saved on its own when changed, and take the lock key group settings from their dropdowns. Done before updating the colors below, which use them
+            // Keep the lighting API and the Wooting Scroll Lock setting, which are saved on their own when changed, and take the lock key group settings from their dropdowns. Done before updating the colors below, which use them
             currentConfig.LightingApi = ViewModel.SelectedLightingApi;
+            currentConfig.WootingScrollLockPauseSwapped = ViewModel.WootingScrollLockPauseSwapped;
             currentConfig.CapsLockScope = KeyGroups.ScopeFromIndex(VK.CapsLock, ViewModel.CapsLockScopeIndex);
             currentConfig.NumLockScope = KeyGroups.ScopeFromIndex(VK.NumLock, ViewModel.NumLockScopeIndex);
             currentConfig.ScrollLockScope = KeyGroups.ScopeFromIndex(VK.ScrollLock, ViewModel.ScrollLockScopeIndex);
@@ -618,7 +619,6 @@ namespace Dynamic_Lighting_Key_Indicator
             // Do this otherwise clicking Save Color Settings resets it on disk
             currentConfig.DirectDetectionEnabled = ViewModel.DirectDetectionEnabled;
             currentConfig.DebugLoggingEnabled = ViewModel.DebugFileLoggingEnabled;
-            currentConfig.WootingScrollLockPauseSwapped = ViewModel.WootingScrollLockPauseSwapped;
 
             if (saveFile)
             {
@@ -1179,8 +1179,13 @@ namespace Dynamic_Lighting_Key_Indicator
                 return;
             }
 
-            ViewModel.UpdateSyncSetting(syncSetting: false, colorPropertyName: colorPropertyName); // Disabling syncing if the user opens the color picker
-            ForceUpdateAllButtonGlyphs();
+            // With the Wooting API, a color synced to the default shows the keyboard's profile lighting, so it stays synced until a color is picked
+            bool unsyncWhenColorPicked = ViewModel.IsWootingApiSelected;
+            if (!unsyncWhenColorPicked)
+            {
+                ViewModel.UpdateSyncSetting(syncSetting: false, colorPropertyName: colorPropertyName); // Disabling syncing if the user opens the color picker
+                ForceUpdateAllButtonGlyphs();
+            }
 
             // Update the button color from the settings as soon as the button is clicked. Also will be updated later
             //SolidColorBrush? newBGColor = ViewModel.GetType().GetProperty(colorPropertyName)?.GetValue(ViewModel) as SolidColorBrush;
@@ -1212,6 +1217,12 @@ namespace Dynamic_Lighting_Key_Indicator
             {
                 if (button == null)
                     return;
+
+                if (unsyncWhenColorPicked && ViewModel.GetSyncSetting_ByPropertyName(colorPropertyName))
+                {
+                    ViewModel.UpdateSyncSetting(syncSetting: false, colorPropertyName: colorPropertyName);
+                    ForceUpdateAllButtonGlyphs();
+                }
 
                 ViewModel.GetType()?.GetProperty(colorPropertyName)?.SetValue(ViewModel, args.NewColor); // Update the color setting in the ViewModel
                 button.Background = new SolidColorBrush(args.NewColor); // Update the button color to reflect the new color

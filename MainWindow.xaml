@@ -414,8 +414,16 @@
                     Background="{x:Bind ViewModel.DefaultColorBrush, Mode=OneWay}" 
                     Click="ColorButton_Click" 
                     Tag="DefaultColor"
-                    />
+                    IsEnabled="{x:Bind ViewModel.IsDefaultColorEditable, Mode=OneWay}"
+                    >
+                <!-- Slashed circle for the Wooting API, where the default color isn't used -->
+                <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xF140;" Foreground="Black" Visibility="{x:Bind ViewModel.IsWootingApiSelected, Mode=OneWay}" />
+            </Button>
             <TextBlock Grid.Row="4" Grid.Column="2" Text="{Binding DefaultColorHex}" Margin="5,2"/>
+            <!-- With the Wooting API, keys synced to the default color show the keyboard's own profile lighting -->
+            <TextBlock Grid.Row="4" Grid.Column="3" Grid.ColumnSpan="3" Margin="10,0,0,0" VerticalAlignment="Center"
+                       Text="Uses the Wooting keyboard's profile colors" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       Visibility="{x:Bind ViewModel.IsWootingApiSelected, Mode=OneWay}"/>
         </Grid>
         
         <!-- Brightness Slider -->
@@ -429,6 +437,10 @@
                 Value="{x:Bind ViewModel.Brightness, Mode=TwoWay}"
                 ValueChanged="OnBrightnessSliderChanged"
                 />
+            <!-- With the Wooting API, the keyboard's profile lighting keeps its own brightness -->
+            <TextBlock Text="Only applies to colors set by this app" VerticalAlignment="Center" Margin="15,0,0,0" FontSize="12"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       Visibility="{x:Bind ViewModel.IsWootingApiSelected, Mode=OneWay}"/>
         </StackPanel>
 
         <!-- Config Buttons -->

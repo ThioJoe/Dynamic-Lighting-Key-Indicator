@@ -272,6 +272,7 @@ namespace Dynamic_Lighting_Key_Indicator
             UserConfig config = this;
             config.Brightness = brightnessLevel;
             ColorSetter.SetGlobalBrightness(brightnessLevel);
+            WootingController.Refresh(); // A Wooting keyboard's colors are dimmed by this app, so they're drawn again
         }
 
         public object Clone()

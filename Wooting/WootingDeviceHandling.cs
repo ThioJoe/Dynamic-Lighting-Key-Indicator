@@ -69,6 +69,10 @@ namespace Dynamic_Lighting_Key_Indicator
         // has stopped, because the old one's Stopped event detaches whatever device is attached
         internal void OnLightingApiChanged()
         {
+            // The color buttons show the default color differently with the Wooting API
+            ForceUpdateButtonBackgrounds();
+            ForceUpdateAllButtonGlyphs();
+
             if (!ViewModel.IsWatcherRunning || m_deviceWatcher == null)
                 return;
 

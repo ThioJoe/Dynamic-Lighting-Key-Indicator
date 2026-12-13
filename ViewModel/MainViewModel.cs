@@ -448,6 +448,9 @@ namespace Dynamic_Lighting_Key_Indicator
                 if (value < 0 || !SetProperty(ref _lightingApiIndex, value))
                     return;
 
+                OnPropertyChanged(nameof(IsWootingApiSelected));
+                OnPropertyChanged(nameof(IsDefaultColorEditable));
+
                 _ = UserConfig.UpdateConfigFile_SpecificSetting_Async(
                     setting: UserConfig.StandaloneSettings.LightingApi,
                     configSavedOnDisk: MainWindow.SavedConfig,
@@ -459,6 +462,11 @@ namespace Dynamic_Lighting_Key_Indicator
             }
         }
         internal LightingApi SelectedLightingApi => (LightingApi)LightingApiIndex;
+
+        // With the Wooting API the default color isn't used, since keys synced to it show the keyboard's own profile lighting,
+        // and the brightness only applies to the colors this app sets. The GUI shows both
+        public bool IsWootingApiSelected => SelectedLightingApi == LightingApi.Wooting;
+        public bool IsDefaultColorEditable => !IsWootingApiSelected;
 
         // For Wooting keyboards where Scroll Lock and Pause were swapped in Wootility, so Scroll Lock is the middle key of the Print Screen group
         private bool _wootingScrollLockPauseSwapped;
@@ -617,6 +625,7 @@ namespace Dynamic_Lighting_Key_Indicator
                 if (SetProperty(ref _syncScrollLockOnColor, value))
                 {
                     OnPropertyChanged(nameof(ScrollLockOnGlyph));
+                    OnPropertyChanged(nameof(ScrollLockOnBrush));
                 }
             }
         }
@@ -630,6 +639,7 @@ namespace Dynamic_Lighting_Key_Indicator
                 if (SetProperty(ref _syncScrollLockOffColor, value))
                 {
                     OnPropertyChanged(nameof(ScrollLockOffGlyph));
+                    OnPropertyChanged(nameof(ScrollLockOffBrush));
                 }
             }
         }
@@ -643,6 +653,7 @@ namespace Dynamic_Lighting_Key_Indicator
                 if (SetProperty(ref _syncCapsLockOnColor, value))
                 {
                     OnPropertyChanged(nameof(CapsLockOnGlyph));
+                    OnPropertyChanged(nameof(CapsLockOnBrush));
                 }
             }
         }
@@ -656,6 +667,7 @@ namespace Dynamic_Lighting_Key_Indicator
                 if (SetProperty(ref _syncCapsLockOffColor, value))
                 {
                     OnPropertyChanged(nameof(CapsLockOffGlyph));
+                    OnPropertyChanged(nameof(CapsLockOffBrush));
                 }
             }
         }
@@ -669,6 +681,7 @@ namespace Dynamic_Lighting_Key_Indicator
                 if (SetProperty(ref _syncNumLockOnColor, value))
                 {
                     OnPropertyChanged(nameof(NumLockOnGlyph));
+                    OnPropertyChanged(nameof(NumLockOnBrush));
                 }
             }
         }
@@ -682,6 +695,7 @@ namespace Dynamic_Lighting_Key_Indicator
                 if (SetProperty(ref _syncNumLockOffColor, value))
                 {
                     OnPropertyChanged(nameof(NumLockOffGlyph));
+                    OnPropertyChanged(nameof(NumLockOffBrush));
                 }
             }
         }
@@ -729,13 +743,25 @@ namespace Dynamic_Lighting_Key_Indicator
         }
 
         // Color backgrounds for buttons
-        public SolidColorBrush ScrollLockOnBrush => GetBrushFromColor(ScrollLockOnColor);
-        public SolidColorBrush ScrollLockOffBrush => GetBrushFromColor(ScrollLockOffColor);
-        public SolidColorBrush CapsLockOnBrush => GetBrushFromColor(CapsLockOnColor);
-        public SolidColorBrush CapsLockOffBrush => GetBrushFromColor(CapsLockOffColor);
-        public SolidColorBrush NumLockOnBrush => GetBrushFromColor(NumLockOnColor);
-        public SolidColorBrush NumLockOffBrush => GetBrushFromColor(NumLockOffColor);
-        public SolidColorBrush DefaultColorBrush => GetBrushFromColor(DefaultColor);
+        public SolidColorBrush ScrollLockOnBrush => GetButtonBrush(ScrollLockOnColor, SyncScrollLockOnColor);
+        public SolidColorBrush ScrollLockOffBrush => GetButtonBrush(ScrollLockOffColor, SyncScrollLockOffColor);
+        public SolidColorBrush CapsLockOnBrush => GetButtonBrush(CapsLockOnColor, SyncCapsLockOnColor);
+        public SolidColorBrush CapsLockOffBrush => GetButtonBrush(CapsLockOffColor, SyncCapsLockOffColor);
+        public SolidColorBrush NumLockOnBrush => GetButtonBrush(NumLockOnColor, SyncNumLockOnColor);
+        public SolidColorBrush NumLockOffBrush => GetButtonBrush(NumLockOffColor, SyncNumLockOffColor);
+        public SolidColorBrush DefaultColorBrush => IsWootingApiSelected ? GetBrushFromColor(KeyboardProfileGray) : GetBrushFromColor(DefaultColor);
+
+        // With the Wooting API, the default color's button and the buttons synced to it are gray instead of the default color, which isn't shown on the keyboard
+        private static readonly Color KeyboardProfileGray = Color.FromArgb(255, 0xC0, 0xC0, 0xC0);
+
+        private SolidColorBrush GetButtonBrush(Color color, bool syncedToDefault)
+        {
+            // Half transparent, so it looks the same as the default color's button, which is faded while disabled
+            if (syncedToDefault && IsWootingApiSelected)
+                return GetBrushFromColor(Color.FromArgb(128, KeyboardProfileGray.R, KeyboardProfileGray.G, KeyboardProfileGray.B));
+
+            return GetBrushFromColor(color);
+        }
 
 
         private int _brightness;
