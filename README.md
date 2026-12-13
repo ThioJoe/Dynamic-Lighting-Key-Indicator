@@ -27,7 +27,7 @@ An app that uses the Windows 11 "Dynamic Lighting" API to change the color of th
 # Screenshot
 
 <p align="center">
-<img width="591" alt="image" src="https://github.com/user-attachments/assets/0260ea7c-9a71-47ca-b2a8-2238e8884870" />
+<img width="591" height="611" alt="Dynamic Lighting Key Indicator version 1.2.0 settings" src="https://github.com/user-attachments/assets/16513c15-9622-48c0-9f7e-a322054819bd" />
 </p>
 
 -------
