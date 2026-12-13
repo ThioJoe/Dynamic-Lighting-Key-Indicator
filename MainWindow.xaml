@@ -533,7 +533,7 @@
 
             <!-- Advanced Info Mode Toggle -->
             <TextBlock Grid.Row="0" Grid.Column="2" 
-               Text="Advanced" 
+               Text="Show Advanced Options" 
                HorizontalAlignment="Center"
                Margin="30,0,0,0"
             />
@@ -630,19 +630,19 @@
                 />
                 <!-- Direct Detection (Experimental) Toggle -->
                 <TextBlock Grid.Row="1" Grid.Column="0" Text="Direct Detection (Experimental)" VerticalAlignment="Center" Margin="0,0,12,0"
-                      ToolTipService.ToolTip="Uses an undocumented Windows toggle-key event so lock key changes are still detected while elevated (admin) apps are focused."/>
+                      ToolTipService.ToolTip="Uses an undocumented Windows toggle-key event so lock key changes are still detected while elevated (admin) apps are focused. Probably won't work when installed as UserOnly. Only bother trying this if you have trouble with the normal mode."/>
                 <ToggleSwitch x:Name="toggleDirectDetection" Grid.Row="1" Grid.Column="1"
                       IsOn="{x:Bind ViewModel.DirectDetectionEnabled, Mode=TwoWay}"
                       MinWidth="0"
-                      ToolTipService.ToolTip="Uses an undocumented Windows toggle-key event so lock key changes are still detected while elevated (admin) apps are focused."
+                      ToolTipService.ToolTip="Uses an undocumented Windows toggle-key event so lock key changes are still detected while elevated (admin) apps are focused. Probably won't work when installed as UserOnly. Only bother trying this if you have trouble with the normal mode."
                 />
                 <!-- Toggle for Wooting keyboards with Scroll Lock and Pause swapped -->
                 <TextBlock Grid.Row="2" Grid.Column="0" Text="Wooting: Scroll Lock and Pause Swapped" VerticalAlignment="Center" Margin="0,0,12,0"
-                      ToolTipService.ToolTip="Turn on if Scroll Lock and Pause are swapped in Wootility, so Scroll Lock is the middle key next to Print Screen. Caps Lock's full keyboard option then leaves out that key instead of the right one."/>
+                      ToolTipService.ToolTip="Not applicable for most users. Enable only if you've manually swapped the Pause and Scroll Lock keys using Wootility (because you had noticed Wooting keyboards come with them in non-standard positions). This ensures the correct key changes color."/>
                 <ToggleSwitch x:Name="toggleWootingScrollLockPauseSwapped" Grid.Row="2" Grid.Column="1"
                       IsOn="{x:Bind ViewModel.WootingScrollLockPauseSwapped, Mode=TwoWay}"
                       MinWidth="0"
-                      ToolTipService.ToolTip="Turn on if Scroll Lock and Pause are swapped in Wootility, so Scroll Lock is the middle key next to Print Screen. Caps Lock's full keyboard option then leaves out that key instead of the right one."
+                      ToolTipService.ToolTip="Not applicable for most users. Enable only if you've manually swapped the Pause and Scroll Lock keys using Wootility (because you had noticed Wooting keyboards come with them in non-standard positions). This ensures the correct key changes color."
                 />
             </Grid>
         </StackPanel>
