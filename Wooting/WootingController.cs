@@ -12,7 +12,8 @@ namespace Dynamic_Lighting_Key_Indicator
     // Shows the lock key colors on a Wooting keyboard by temporarily overriding key colors, with the same commands the Wooting RGB SDK uses.
     // Nothing is written to the keyboard's profiles. Keys are handed back with the reset commands, and the keyboard then shows its profile's own lighting again.
     //
-    // Only the group options are drawn on a Wooting keyboard. With "Just the key", the keyboard's own lock indicator (set in Wootility) is left alone.
+    // With "Just the key", the keyboard's own lock indicator (set in Wootility) is used. But the keyboard turns its lock indicators off while an app controls its lighting,
+    //      so while a group option is drawn, the lock keys set to "Just the key" are drawn here too, in their own colors.
     // A group whose current color is tied to the standard color shows the keyboard's profile lighting instead of a color.
     // The brightness setting dims only the colors drawn here. The profile lighting keeps the brightness set in Wootility.
     //
@@ -231,7 +232,7 @@ namespace Dynamic_Lighting_Key_Indicator
                 }
             }
 
-            // The Num Lock and Scroll Lock keys aren't part of the full keyboard option. Unless their own group colors them, they go back to the keyboard's lighting
+            // The Num Lock and Scroll Lock keys aren't part of the full keyboard option. Unless their own setting colors them, they go back to the keyboard's lighting
             foreach (byte key in new[] { WootingProtocol.NumLockKey, GetScrollLockKey() })
             {
                 if (!wanted.ContainsKey(key) && (key & 0x1F) < _boardColumns)
@@ -294,7 +295,33 @@ namespace Dynamic_Lighting_Key_Indicator
                     wanted[keyPosition] = color;
             }
 
+            // While a group is drawn, the keyboard's own lock indicators are off, so the lock keys set to "Just the key" are drawn too.
+            // No group covers another lock key's own key, so the order doesn't matter here
+            if (wanted.Count > 0)
+            {
+                foreach (VK key in KeyGroups.LayerOrder)
+                {
+                    if (KeyGroups.GetScope(key) != LockKeyLightingScope.KeyOnly || MainWindow.CurrentConfig.GetMonitoredKey(key) is not MonitoredKey monitoredKey)
+                        continue;
+
+                    (Color color, bool tiedToStandard) = KeyGroups.GetStateColor(monitoredKey, standardColor: default);
+                    byte keyPosition = GetLockKeyPosition(key);
+                    if (!tiedToStandard && (keyPosition & 0x1F) < _boardColumns)
+                        wanted[keyPosition] = ApplyBrightness(color, brightness);
+                }
+            }
+
             return (wanted, fullKeyboard);
+        }
+
+        private static byte GetLockKeyPosition(VK key)
+        {
+            return key switch
+            {
+                VK.CapsLock => WootingProtocol.CapsLockKey,
+                VK.NumLock => WootingProtocol.NumLockKey,
+                _ => GetScrollLockKey()
+            };
         }
 
         // Scales a color by the brightness setting, in percent

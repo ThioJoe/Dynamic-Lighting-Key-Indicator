@@ -120,6 +120,7 @@ namespace Dynamic_Lighting_Key_Indicator
 
         public static byte KeyId(int row, int column) => (byte)((row << 5) | column);
 
+        public static readonly byte CapsLockKey = KeyId(3, 0);
         public static readonly byte NumLockKey = KeyId(1, 17);
         public static readonly byte ScrollLockKey = KeyId(0, 16);
         public static readonly byte ScrollLockKeySwapped = KeyId(0, 15); // Where Scroll Lock is when it's swapped with Pause in Wootility, like on a standard layout
