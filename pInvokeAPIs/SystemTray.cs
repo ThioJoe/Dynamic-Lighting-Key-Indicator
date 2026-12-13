@@ -88,6 +88,15 @@ namespace Dynamic_Lighting_Key_Indicator
         [DllImport("user32.dll")]
         static extern IntPtr CallWindowProc(IntPtr lpPrevWndFunc, IntPtr hWnd, uint uMsg, UIntPtr wParam, IntPtr lParam);
 
+        // For bringing the window forward when it's already open
+        [DllImport("user32.dll")]
+        static extern bool SetForegroundWindow(IntPtr hWnd);
+        [DllImport("user32.dll")]
+        static extern bool IsIconic(IntPtr hWnd);
+        [DllImport("user32.dll")]
+        static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+        private const int SW_RESTORE = 9;
+
         private NOTIFYICONDATAW notifyIcon;
         private IntPtr hwnd;
         private WindowId windowId;
@@ -240,6 +249,11 @@ namespace Dynamic_Lighting_Key_Indicator
         public void RestoreFromTray()
         {
             appWindow.Show();
+
+            // If the window was already open, Show() doesn't restore it from being minimized or bring it in front of other windows
+            if (IsIconic(hwnd))
+                ShowWindow(hwnd, SW_RESTORE);
+            SetForegroundWindow(hwnd);
         }
 
         // Intercept window closing and minimize to tray instead
