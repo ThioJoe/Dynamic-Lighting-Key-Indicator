@@ -433,7 +433,7 @@
                       IsChecked="{x:Bind ViewModel.WootingUseSliderBrightness_IsChecked, Mode=TwoWay}"
                       Visibility="{x:Bind ViewModel.IsWootingApiSelected, Mode=OneWay}"
                       AutomationProperties.Name="Use the brightness slider"
-                      ToolTipService.ToolTip="Use the brightness slider for the colors set by this app. When unchecked, they keep the brightness of the Wooting keyboard's profile."/>
+                      ToolTipService.ToolTip="Use the brightness slider for the colors set by this app. With Caps Lock's full keyboard option, 100% is the keyboard's maximum brightness. With the other options, 100% is the brightness of the Wooting keyboard's profile. When unchecked, the colors keep the profile's brightness."/>
             <TextBlock x:Name="labelGlobalBrightness"  Text="{x:Bind ViewModel.BrightnessLabel, Mode=OneWay}" VerticalAlignment="Center" Margin="0,0,0,0"/>
             <Slider x:Name="sliderBrightness" 
                 Width="200" 

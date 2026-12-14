@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 namespace Dynamic_Lighting_Key_Indicator
 {
     // Message framing, key positions and models for Wooting keyboards.
-    // Follows the official Wooting RGB SDK (https://github.com/WootingKb/wooting-rgb-sdk, src/wooting-usb.c and src/wooting-rgb-sdk.c), which sends the same commands.
+    // Follows the official Wooting RGB SDK (https://github.com/WootingKb/wooting-rgb-sdk, src/wooting-usb.c and src/wooting-rgb-sdk.c), which sends the same commands, except the ones for the profile's brightness, which follow libwootility.
     // Command names in the comments are from libwootility (https://github.com/meeuw/libwootility).
     internal static class WootingProtocol
     {
@@ -15,9 +15,13 @@ namespace Dynamic_Lighting_Key_Indicator
         public const byte CommandSingleReset = 31; // WOOT_DEV_RESET_COLOR: Returns one key to the profile's lighting
         public const byte CommandResetAll = 32;    // WOOT_DEV_RESET_ALL: Returns all keys to the profile's lighting
         public const byte CommandColorInit = 33;   // WOOT_DEV_INIT: Starts the SDK color mode
+        public const byte CommandGetRgbProfileCore = 50; // GET_RGB_PROFILE_CORE: Returns the active profile's saved RGB settings, which include its brightness. Not in the SDK
 
         // Report with a color for every matrix position (WootDevRawReport), sent as output report(s)
         private const byte ReportRawColors = 11;
+        // Report with the active profile's RGB settings (RgbProfileCore), sent as output report(s). Not in the SDK.
+        // The keyboard uses them right away but doesn't save them, so the saved settings come back when the keyboard is reconnected
+        private const byte ReportRgbProfileCore = 22;
 
         public const int MatrixRows = 6;
         public const int MatrixColumns = 21;
@@ -46,6 +50,16 @@ namespace Dynamic_Lighting_Key_Indicator
                 && report[3] == command;
         }
 
+        // The data in a command's answer, after its header: report ID, magic word, command, status, data length, and on D1 DA boards one more byte.
+        // Returns null if the data doesn't fit in the report
+        public static byte[]? GetResponseData(WootingHidDevice device, byte[] report)
+        {
+            int dataStart = device.UsesD1DA ? 7 : 6;
+            if (report.Length < dataStart || dataStart + report[5] > report.Length)
+                return null;
+            return report[dataStart..(dataStart + report[5])];
+        }
+
         // Builds the output report(s) for a full color frame. colors has one color per matrix position, row by row.
         // Returns null if the device's output reports are too small for it
         public static List<byte[]>? BuildColorFrame(WootingHidDevice device, Color[] colors)
@@ -62,12 +76,33 @@ namespace Dynamic_Lighting_Key_Indicator
                 message[4 + (i * 2)] = (byte)(encoded >> 8);
             }
 
+            return BuildOutputReports(device, message);
+        }
+
+        // Builds the output report(s) that set the active profile's RGB settings, from settings read with CommandGetRgbProfileCore.
+        // Returns null if they don't fit
+        public static List<byte[]>? BuildRgbProfileCoreReports(WootingHidDevice device, byte[] core)
+        {
+            if (core.Length > 255)
+                return null;
+
+            // Message: magic word, report number, 0, data length, one more 0 on D1 DA boards, then the data. The header is laid out like in reports captured from Wootility
+            List<byte> message = [device.UsesD1DA ? (byte)0xD1 : (byte)0xD0, 0xDA, ReportRgbProfileCore, 0, (byte)core.Length];
+            if (device.UsesD1DA)
+                message.Add(0);
+            message.AddRange(core);
+            return BuildOutputReports(device, message.ToArray());
+        }
+
+        // Puts a message that starts with the magic word into output report(s). Returns null if the device's output reports are too small for it
+        private static List<byte[]>? BuildOutputReports(WootingHidDevice device, byte[] message)
+        {
             List<byte[]> reports = [];
             int outputLength = device.OutputReportLength;
 
             if (device.UsesD1DA)
             {
-                // One numbered report, the smallest that fits (report 5 on current boards, which the SDK always uses).
+                // One numbered report, the smallest that fits (for a color frame, report 5 on current boards, which the SDK always uses).
                 // Windows requires the buffer to be the size of the largest output report
                 if (message.Length >= outputLength)
                     return null;
@@ -91,7 +126,7 @@ namespace Dynamic_Lighting_Key_Indicator
             else
             {
                 // A 256 byte message without report IDs, which boards that use small packets take in 64 byte pieces
-                if (outputLength < 2)
+                if (outputLength < 2 || message.Length > 256)
                     return null;
 
                 byte[] padded = new byte[256];
@@ -112,6 +147,161 @@ namespace Dynamic_Lighting_Key_Indicator
         private static ushort EncodeColor(Color color)
         {
             return (ushort)(((color.R & 0xF8) << 8) | ((color.G & 0xFC) << 3) | ((color.B & 0xF8) >> 3));
+        }
+
+        // ------------------------------------------ Profile brightness ------------------------------------------
+        // The profile's RGB settings (RgbProfileCore) are a protobuf message. The brightness (0-255) is field 1 inside field 1, as in libwootility's libwootility_report.proto.
+        // Soup (https://github.com/calamity-inc/Soup, soup/kbRgbWooting.cpp) reads the brightness from the same place.
+        // Only the brightness is changed. Every other field is copied byte for byte from what the keyboard returned, and settings that don't have the expected layout aren't used
+
+        private const int WireTypeVarint = 0;
+        private const int WireTypeFixed64 = 1;
+        private const int WireTypeLength = 2;
+        private const int WireTypeFixed32 = 5;
+
+        // A field's number and wire type, where it is in the data (the tag included), where its value starts (after the length for length-delimited fields), and its value if it's a varint
+        private readonly record struct ProtobufField(ulong Number, int WireType, int Start, int End, int ValueStart, ulong Varint);
+
+        // Converts a percentage to the keyboard's brightness value
+        public static byte PercentToBrightness(int percent) => (byte)(((Math.Clamp(percent, 0, 100) * 255) + 50) / 100);
+
+        // The brightness in the profile settings, or null if they don't have the expected layout
+        public static byte? GetCoreBrightness(byte[] core)
+        {
+            if (ParseCore(core) is not { } parsed)
+                return null;
+            return parsed.BrightnessIndex < 0 ? (byte)0 : (byte)parsed.Inner[parsed.BrightnessIndex].Varint;
+        }
+
+        // The profile settings with only the brightness changed, or null if they don't have the expected layout
+        public static byte[]? SetCoreBrightness(byte[] core, byte brightness)
+        {
+            if (ParseCore(core) is not { } parsed)
+                return null;
+
+            // Protobuf leaves out a brightness of 0, so then the field is added
+            List<byte> settings = [];
+            if (parsed.BrightnessIndex < 0)
+                AddBrightnessField(settings, brightness);
+            for (int i = 0; i < parsed.Inner.Count; i++)
+            {
+                if (i == parsed.BrightnessIndex)
+                    AddBrightnessField(settings, brightness);
+                else
+                    settings.AddRange(core[parsed.Inner[i].Start..parsed.Inner[i].End]);
+            }
+
+            List<byte> result = [];
+            for (int i = 0; i < parsed.Outer.Count; i++)
+            {
+                if (i == parsed.SettingsIndex)
+                {
+                    WriteVarint(result, (1 << 3) | WireTypeLength);
+                    WriteVarint(result, (ulong)settings.Count);
+                    result.AddRange(settings);
+                }
+                else
+                    result.AddRange(core[parsed.Outer[i].Start..parsed.Outer[i].End]);
+            }
+            return result.ToArray();
+        }
+
+        private static void AddBrightnessField(List<byte> output, byte brightness)
+        {
+            WriteVarint(output, (1 << 3) | WireTypeVarint);
+            WriteVarint(output, brightness);
+        }
+
+        // Finds the settings field and the brightness field inside it. Returns null unless there's exactly one settings field holding a message,
+        // and at most one brightness field, which is a number from 0 to 255
+        private static (List<ProtobufField> Outer, int SettingsIndex, List<ProtobufField> Inner, int BrightnessIndex)? ParseCore(byte[] core)
+        {
+            List<ProtobufField>? outer = ParseProtobufFields(core, 0, core.Length);
+            if (outer == null)
+                return null;
+
+            int settingsIndex = outer.FindIndex(field => field.Number == 1);
+            if (settingsIndex < 0 || outer.FindLastIndex(field => field.Number == 1) != settingsIndex || outer[settingsIndex].WireType != WireTypeLength)
+                return null;
+
+            List<ProtobufField>? inner = ParseProtobufFields(core, outer[settingsIndex].ValueStart, outer[settingsIndex].End);
+            if (inner == null)
+                return null;
+
+            int brightnessIndex = inner.FindIndex(field => field.Number == 1);
+            if (brightnessIndex >= 0
+                && (inner.FindLastIndex(field => field.Number == 1) != brightnessIndex || inner[brightnessIndex].WireType != WireTypeVarint || inner[brightnessIndex].Varint > 255))
+                return null;
+
+            return (outer, settingsIndex, inner, brightnessIndex);
+        }
+
+        // Splits the protobuf data from start to end into fields. Returns null if it isn't valid protobuf
+        private static List<ProtobufField>? ParseProtobufFields(byte[] data, int start, int end)
+        {
+            List<ProtobufField> fields = [];
+            int position = start;
+            while (position < end)
+            {
+                int fieldStart = position;
+                if (!TryReadVarint(data, end, ref position, out ulong tag) || (tag >> 3) == 0)
+                    return null;
+
+                int wireType = (int)(tag & 7);
+                int valueStart = position;
+                ulong varint = 0;
+                switch (wireType)
+                {
+                    case WireTypeVarint:
+                        if (!TryReadVarint(data, end, ref position, out varint))
+                            return null;
+                        break;
+                    case WireTypeFixed64:
+                        position += 8;
+                        break;
+                    case WireTypeLength:
+                        if (!TryReadVarint(data, end, ref position, out ulong length) || length > (ulong)(end - position))
+                            return null;
+                        valueStart = position;
+                        position += (int)length;
+                        break;
+                    case WireTypeFixed32:
+                        position += 4;
+                        break;
+                    default:
+                        return null;
+                }
+
+                if (position > end)
+                    return null;
+                fields.Add(new ProtobufField(tag >> 3, wireType, fieldStart, position, valueStart, varint));
+            }
+            return fields;
+        }
+
+        private static bool TryReadVarint(byte[] data, int end, ref int position, out ulong value)
+        {
+            value = 0;
+            for (int i = 0; i < 10 && position < end; i++)
+            {
+                byte b = data[position++];
+                if (i == 9 && b > 1)
+                    return false;
+                value |= (ulong)(b & 0x7F) << (7 * i);
+                if ((b & 0x80) == 0)
+                    return true;
+            }
+            return false;
+        }
+
+        private static void WriteVarint(List<byte> output, ulong value)
+        {
+            while (value >= 0x80)
+            {
+                output.Add((byte)((value & 0x7F) | 0x80));
+                value >>= 7;
+            }
+            output.Add((byte)value);
         }
 
         // ------------------------------------------ Key positions ------------------------------------------

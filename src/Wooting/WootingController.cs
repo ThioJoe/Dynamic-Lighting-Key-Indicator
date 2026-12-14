@@ -10,12 +10,15 @@ using System.Threading.Tasks;
 namespace Dynamic_Lighting_Key_Indicator
 {
     // Shows the lock key colors on a Wooting keyboard by temporarily overriding key colors, with the same commands the Wooting RGB SDK uses.
-    // Nothing is written to the keyboard's profiles. Keys are handed back with the reset commands, and the keyboard then shows its profile's own lighting again.
+    // Nothing is saved to the keyboard's profiles. Keys are handed back with the reset commands, and the keyboard then shows its profile's own lighting again.
     //
     // With "Just the key", the keyboard's own lock indicator (set in Wootility) is used. But the keyboard turns its lock indicators off while an app controls its lighting,
     //      so while a group option is drawn, the lock keys set to "Just the key" are drawn here too, in their own colors.
     // A group whose current color is tied to the standard color shows the keyboard's profile lighting instead of a color.
     // The brightness setting dims only the colors drawn here, unless they're set to keep the profile's brightness. The profile lighting keeps the brightness set in Wootility.
+    // But while Caps Lock's full keyboard option is shown, every key except Num Lock and Scroll Lock is drawn here, so the setting changes the keyboard's own brightness instead.
+    //      That way 100% is the keyboard's maximum, instead of the profile's brightness. If Num Lock or Scroll Lock show the profile lighting, they get that brightness too.
+    //      The change isn't saved, and the profile's brightness is set back afterwards.
     //
     // All device I/O runs on one worker thread, since each command waits for the keyboard's answer.
     internal static class WootingController
@@ -36,10 +39,13 @@ namespace Dynamic_Lighting_Key_Indicator
         private static bool _fullFrameShown = false; // Whether the last update was a full keyboard color frame
         private static readonly Dictionary<byte, Color> _shownKeyColors = []; // Keys currently showing our color, by key position
         private static readonly HashSet<byte> _commandsWithoutAnswer = [];    // Commands this keyboard didn't answer, which aren't waited for anymore
+        private static byte? _keyboardBrightness = null;    // The brightness this app gave the keyboard (0-255), or null while it has the profile's brightness
+        private static byte[]? _profileCore = null;         // The profile's RGB settings, as read when the brightness was changed
+        private static bool _brightnessUnavailable = false; // Whether changing the keyboard's brightness failed, so the colors are dimmed instead
 
         public static bool IsAttached => _isAttached;
 
-        // Opens the keyboard's configuration interface, clears colors left by an earlier run that didn't exit cleanly, then draws the current colors
+        // Opens the keyboard's configuration interface, clears colors (and a brightness) left by an earlier run that didn't exit cleanly, then draws the current colors
         public static Task<bool> AttachAsync(string devicePath)
         {
             TaskCompletionSource<bool> result = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -59,7 +65,11 @@ namespace Dynamic_Lighting_Key_Indicator
                 _device = device;
                 _boardColumns = WootingProtocol.GetModel(WootingProtocol.GetProductId(devicePath) ?? 0).Columns;
                 _commandsWithoutAnswer.Clear();
+                _brightnessUnavailable = false;
 
+                // An earlier run that didn't exit cleanly could also have left the brightness changed. That's only possible with these settings, so otherwise the brightness is left alone
+                if (KeyGroups.GetScope(VK.CapsLock) == LockKeyLightingScope.FullKeyboard && !MainWindow.CurrentConfig.WootingUseProfileBrightness)
+                    RestoreProfileBrightness();
                 SendCommand(WootingProtocol.BuildCommand(device, WootingProtocol.CommandResetAll));
 
                 _isAttached = true;
@@ -146,6 +156,8 @@ namespace Dynamic_Lighting_Key_Indicator
             if (_device == null)
                 return;
 
+            if (releaseControl && _keyboardBrightness != null)
+                RestoreProfileBrightness();
             if (releaseControl && _controlTaken)
                 SendCommand(WootingProtocol.BuildCommand(_device, WootingProtocol.CommandResetAll));
 
@@ -154,6 +166,8 @@ namespace Dynamic_Lighting_Key_Indicator
             _controlTaken = false;
             _fullFrameShown = false;
             _shownKeyColors.Clear();
+            _keyboardBrightness = null;
+            _profileCore = null;
         }
 
         private static void Render()
@@ -162,6 +176,28 @@ namespace Dynamic_Lighting_Key_Indicator
                 return;
 
             (Dictionary<byte, Color> wanted, bool fullKeyboard) = GetWantedKeyColors();
+
+            // With the full keyboard option, the slider sets the keyboard's brightness. It's changed before the colors, in case changing it affects colors that are showing.
+            // Otherwise the keyboard has the profile's brightness, and the slider dims the colors instead
+            bool useSlider = !MainWindow.CurrentConfig.WootingUseProfileBrightness;
+            byte? keyboardBrightness = fullKeyboard && useSlider && !_brightnessUnavailable ? WootingProtocol.PercentToBrightness(MainWindow.CurrentConfig.Brightness) : null;
+            if (keyboardBrightness == null && _keyboardBrightness != null)
+            {
+                RestoreProfileBrightness();
+            }
+            else if (keyboardBrightness != null && keyboardBrightness != _keyboardBrightness && !SetKeyboardBrightness(keyboardBrightness.Value))
+            {
+                Logging.WriteDebug("Wooting: Could not change the keyboard's brightness, so the colors are dimmed instead.");
+                _brightnessUnavailable = true;
+                if (_keyboardBrightness != null)
+                    RestoreProfileBrightness();
+            }
+
+            if (useSlider && _keyboardBrightness == null)
+            {
+                foreach (byte key in wanted.Keys.ToList())
+                    wanted[key] = ApplyBrightness(wanted[key], MainWindow.CurrentConfig.Brightness);
+            }
 
             // Nothing to show, so hand everything back to the keyboard
             if (wanted.Count == 0)
@@ -265,13 +301,72 @@ namespace Dynamic_Lighting_Key_Indicator
             _shownKeyColors.Clear();
         }
 
-        // The color of each key to override, from the group settings and lock key states.
+        // Changes the keyboard's brightness (0-255) without saving it, by writing back the profile's RGB settings with only the brightness changed.
+        // Returns false if it couldn't be changed
+        private static bool SetKeyboardBrightness(byte brightness)
+        {
+            byte[]? core = ReadProfileCore();
+            byte[]? changedCore = core == null ? null : WootingProtocol.SetCoreBrightness(core, brightness);
+            if (changedCore == null || !WriteProfileCore(changedCore))
+                return false;
+
+            _profileCore = core;
+            _keyboardBrightness = brightness;
+            Logging.WriteDebug($"Wooting: Set the keyboard's brightness to {brightness} (the profile's is {WootingProtocol.GetCoreBrightness(core!)}).");
+            return true;
+        }
+
+        // Sets the keyboard back to the profile's saved brightness, by writing back the profile's RGB settings as the keyboard returns them.
+        // They're read again in case the profile was switched. If that fails, the ones read when the brightness was changed are used
+        private static void RestoreProfileBrightness()
+        {
+            byte[]? core = ReadProfileCore() ?? _profileCore;
+            if (core == null || !WriteProfileCore(core))
+                Logging.WriteDebug("Wooting: Could not set the keyboard back to the profile's brightness.");
+
+            _keyboardBrightness = null;
+            _profileCore = null;
+        }
+
+        // Reads the profile's saved RGB settings. Returns null if the keyboard doesn't answer, or the answer doesn't have the expected layout
+        private static byte[]? ReadProfileCore()
+        {
+            if (_device == null)
+                return null;
+
+            byte[]? answer = SendCommand(WootingProtocol.BuildCommand(_device, WootingProtocol.CommandGetRgbProfileCore));
+            byte[]? core = answer == null ? null : WootingProtocol.GetResponseData(_device, answer);
+            if (core == null || WootingProtocol.GetCoreBrightness(core) == null)
+            {
+                Logging.WriteDebug("Wooting: Could not read the profile's RGB settings.");
+                return null;
+            }
+            return core;
+        }
+
+        private static bool WriteProfileCore(byte[] core)
+        {
+            if (_device == null)
+                return false;
+
+            List<byte[]>? reports = WootingProtocol.BuildRgbProfileCoreReports(_device, core);
+            if (reports == null)
+                return false;
+
+            foreach (byte[] report in reports)
+            {
+                if (!_device.WriteOutputReport(report))
+                    return false;
+            }
+            return true;
+        }
+
+        // The color of each key to override, from the group settings and lock key states, before the brightness setting is applied.
         // Later keys in KeyGroups.LayerOrder are drawn over earlier ones, so Caps Lock's full keyboard option covers the other groups
         private static (Dictionary<byte, Color> wanted, bool fullKeyboard) GetWantedKeyColors()
         {
             Dictionary<byte, Color> wanted = [];
             bool fullKeyboard = false;
-            int brightness = MainWindow.CurrentConfig.WootingUseProfileBrightness ? 100 : MainWindow.CurrentConfig.Brightness;
 
             foreach (VK key in KeyGroups.LayerOrder)
             {
@@ -285,8 +380,6 @@ namespace Dynamic_Lighting_Key_Indicator
                 (Color color, bool tiedToStandard) = KeyGroups.GetStateColor(monitoredKey, standardColor: default);
                 if (tiedToStandard)
                     continue;
-
-                color = ApplyBrightness(color, brightness);
 
                 if (scope == LockKeyLightingScope.FullKeyboard)
                     fullKeyboard = true;
@@ -307,7 +400,7 @@ namespace Dynamic_Lighting_Key_Indicator
                     (Color color, bool tiedToStandard) = KeyGroups.GetStateColor(monitoredKey, standardColor: default);
                     byte keyPosition = GetLockKeyPosition(key);
                     if (!tiedToStandard && (keyPosition & 0x1F) < _boardColumns)
-                        wanted[keyPosition] = ApplyBrightness(color, brightness);
+                        wanted[keyPosition] = color;
                 }
             }
 
@@ -338,11 +431,12 @@ namespace Dynamic_Lighting_Key_Indicator
         }
 
         // Sends a command and waits for the keyboard's answer like the SDK does, so commands aren't sent faster than the keyboard handles them.
-        // If the keyboard doesn't answer a command, that command is not waited for again, and a short pause is used instead
-        private static void SendCommand(byte[] report)
+        // If the keyboard doesn't answer a command, that command is not waited for again, and a short pause is used instead.
+        // Returns the input report with the answer, or null if there wasn't one
+        private static byte[]? SendCommand(byte[] report)
         {
             if (_device == null)
-                return;
+                return null;
 
             byte command = report[3];
             _device.FlushInput();
@@ -350,13 +444,13 @@ namespace Dynamic_Lighting_Key_Indicator
             if (!_device.SendFeatureReport(report))
             {
                 Logging.WriteDebug($"Wooting: Sending command {command} failed. Error: {Marshal.GetLastWin32Error()}");
-                return;
+                return null;
             }
 
             if (_commandsWithoutAnswer.Contains(command))
             {
                 PauseBriefly();
-                return;
+                return null;
             }
 
             byte[] input = new byte[_device.InputReportLength];
@@ -373,11 +467,12 @@ namespace Dynamic_Lighting_Key_Indicator
 
                 // Other programs talking to the keyboard (like Wootility) cause other input reports, which are skipped
                 if (WootingProtocol.IsResponseTo(_device, input, bytesRead, command))
-                    return;
+                    return input;
             }
 
             _commandsWithoutAnswer.Add(command);
             Logging.WriteDebug($"Wooting: No answer to command {command}, so it won't be waited for again.");
+            return null;
         }
 
         // About 2 milliseconds. Thread.Sleep(1) can take around 15 ms on Windows, which adds up over many keys
