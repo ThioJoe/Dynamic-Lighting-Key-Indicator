@@ -164,6 +164,8 @@ namespace Dynamic_Lighting_Key_Indicator
 
         // Converts a percentage to the keyboard's brightness value
         public static byte PercentToBrightness(int percent) => (byte)(((Math.Clamp(percent, 0, 100) * 255) + 50) / 100);
+        // Converts the keyboard's brightness value to a rounded percentage
+        public static int BrightnessToPercent(byte brightness) => ((brightness * 100) + 127) / 255;
 
         // The brightness in the profile settings, or null if they don't have the expected layout
         public static byte? GetCoreBrightness(byte[] core)

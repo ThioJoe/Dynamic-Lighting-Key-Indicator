@@ -17,7 +17,8 @@ namespace Dynamic_Lighting_Key_Indicator
     // A group whose current color is tied to the standard color shows the keyboard's profile lighting instead of a color.
     // The brightness setting dims only the colors drawn here, unless they're set to keep the profile's brightness. The profile lighting keeps the brightness set in Wootility.
     // But while Caps Lock's full keyboard option is shown, every key except Num Lock and Scroll Lock is drawn here, so the setting changes the keyboard's own brightness instead.
-    //      That way 100% is the keyboard's maximum, instead of the profile's brightness. If Num Lock or Scroll Lock show the profile lighting, they get that brightness too.
+    //      That way 100% is the keyboard's maximum, instead of the profile's brightness, though it's limited to 95% unless the profile is set higher (see MaxBrightnessPercent).
+    //      If Num Lock or Scroll Lock show the profile lighting, they get that brightness too.
     //      The change isn't saved, and the profile's brightness is set back afterwards.
     //
     // All device I/O runs on one worker thread, since each command waits for the keyboard's answer.
@@ -25,6 +26,7 @@ namespace Dynamic_Lighting_Key_Indicator
     {
         private const int ResponseTimeoutMs = 250;
         private const int ManyKeysToReset = 32; // When more keys than this go back to the profile, resetting all keys and redrawing the rest takes fewer commands
+        private const int MaxBrightnessPercent = 95; // Wootility warns about brightness above this unless the included cable, or another that can supply enough power, is used. Not applied if the profile is already set higher
 
         private static readonly BlockingCollection<Action> _work = new();
         private static readonly System.Threading.Lock _workerLock = new();
@@ -39,7 +41,7 @@ namespace Dynamic_Lighting_Key_Indicator
         private static bool _fullFrameShown = false; // Whether the last update was a full keyboard color frame
         private static readonly Dictionary<byte, Color> _shownKeyColors = []; // Keys currently showing our color, by key position
         private static readonly HashSet<byte> _commandsWithoutAnswer = [];    // Commands this keyboard didn't answer, which aren't waited for anymore
-        private static byte? _keyboardBrightness = null;    // The brightness this app gave the keyboard (0-255), or null while it has the profile's brightness
+        private static int? _keyboardBrightness = null;     // The slider percentage the keyboard's brightness was set from, or null while it has the profile's brightness
         private static byte[]? _profileCore = null;         // The profile's RGB settings, as read when the brightness was changed
         private static bool _brightnessUnavailable = false; // Whether changing the keyboard's brightness failed, so the colors are dimmed instead
 
@@ -180,7 +182,7 @@ namespace Dynamic_Lighting_Key_Indicator
             // With the full keyboard option, the slider sets the keyboard's brightness. It's changed before the colors, in case changing it affects colors that are showing.
             // Otherwise the keyboard has the profile's brightness, and the slider dims the colors instead
             bool useSlider = !MainWindow.CurrentConfig.WootingUseProfileBrightness;
-            byte? keyboardBrightness = fullKeyboard && useSlider && !_brightnessUnavailable ? WootingProtocol.PercentToBrightness(MainWindow.CurrentConfig.Brightness) : null;
+            int? keyboardBrightness = fullKeyboard && useSlider && !_brightnessUnavailable ? MainWindow.CurrentConfig.Brightness : null;
             if (keyboardBrightness == null && _keyboardBrightness != null)
             {
                 RestoreProfileBrightness();
@@ -301,18 +303,24 @@ namespace Dynamic_Lighting_Key_Indicator
             _shownKeyColors.Clear();
         }
 
-        // Changes the keyboard's brightness (0-255) without saving it, by writing back the profile's RGB settings with only the brightness changed.
-        // Returns false if it couldn't be changed
-        private static bool SetKeyboardBrightness(byte brightness)
+        // Changes the keyboard's brightness to a slider percentage without saving it, by writing back the profile's RGB settings with only the brightness changed.
+        // It's limited to MaxBrightnessPercent, unless the profile's own brightness is already higher. Returns false if it couldn't be changed
+        private static bool SetKeyboardBrightness(int percent)
         {
             byte[]? core = ReadProfileCore();
-            byte[]? changedCore = core == null ? null : WootingProtocol.SetCoreBrightness(core, brightness);
+            if (core == null)
+                return false;
+
+            byte profileBrightness = WootingProtocol.GetCoreBrightness(core) ?? 0;
+            int limit = WootingProtocol.BrightnessToPercent(profileBrightness) > MaxBrightnessPercent ? 100 : MaxBrightnessPercent;
+            byte brightness = WootingProtocol.PercentToBrightness(Math.Min(percent, limit));
+            byte[]? changedCore = WootingProtocol.SetCoreBrightness(core, brightness);
             if (changedCore == null || !WriteProfileCore(changedCore))
                 return false;
 
             _profileCore = core;
-            _keyboardBrightness = brightness;
-            Logging.WriteDebug($"Wooting: Set the keyboard's brightness to {brightness} (the profile's is {WootingProtocol.GetCoreBrightness(core!)}).");
+            _keyboardBrightness = percent;
+            Logging.WriteDebug($"Wooting: Set the keyboard's brightness to {brightness} for {percent}% (the profile's is {profileBrightness}).");
             return true;
         }
 
